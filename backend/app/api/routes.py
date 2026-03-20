@@ -22,6 +22,63 @@ router = APIRouter()
 
 
 # ════════════════════════════════════════════════════════
+# VỤ SẢN XUẤT
+# ════════════════════════════════════════════════════════
+vu_router = APIRouter(prefix="/vu-san-xuat", tags=["Vụ sản xuất"])
+
+@vu_router.get("", response_model=List[VuSanXuatOut])
+async def list_vu(db: AsyncSession = Depends(get_db), _=Depends(get_current_user)):
+    r = await db.execute(select(VuSanXuat).order_by(VuSanXuat.created_at.desc()))
+    return r.scalars().all()
+
+@vu_router.get("/active")
+async def get_active_vu(db: AsyncSession = Depends(get_db), _=Depends(get_current_user)):
+    r = await db.execute(select(VuSanXuat).where(VuSanXuat.is_active == True))
+    vu = r.scalar_one_or_none()
+    if not vu:
+        return None
+    return VuSanXuatOut.model_validate(vu)
+
+@vu_router.post("", response_model=VuSanXuatOut, status_code=201)
+async def create_vu(body: VuSanXuatCreate, db: AsyncSession = Depends(get_db), _=Depends(require_roles("admin","ql_sx"))):
+    vu = VuSanXuat(**body.model_dump())
+    db.add(vu)
+    await db.flush()
+    return vu
+
+@vu_router.put("/{vid}", response_model=VuSanXuatOut)
+async def update_vu(vid: int, body: VuSanXuatCreate, db: AsyncSession = Depends(get_db), _=Depends(require_roles("admin","ql_sx"))):
+    r = await db.execute(select(VuSanXuat).where(VuSanXuat.id == vid))
+    vu = r.scalar_one_or_none()
+    if not vu: raise HTTPException(404, "Không tìm thấy vụ sản xuất")
+    for k, v in body.model_dump().items(): setattr(vu, k, v)
+    return vu
+
+@vu_router.patch("/{vid}/set-active", response_model=VuSanXuatOut)
+async def set_active_vu(vid: int, db: AsyncSession = Depends(get_db), _=Depends(require_roles("admin","ql_sx"))):
+    """Đặt vụ sản xuất này làm vụ đang hoạt động (chỉ 1 vụ active tại 1 thời điểm)"""
+    # Deactivate all
+    all_vu = await db.execute(select(VuSanXuat).where(VuSanXuat.is_active == True))
+    for v in all_vu.scalars().all():
+        v.is_active = False
+    # Activate selected
+    r = await db.execute(select(VuSanXuat).where(VuSanXuat.id == vid))
+    vu = r.scalar_one_or_none()
+    if not vu: raise HTTPException(404, "Không tìm thấy vụ sản xuất")
+    vu.is_active = True
+    await db.flush()
+    return vu
+
+@vu_router.delete("/{vid}", response_model=MsgResponse)
+async def delete_vu(vid: int, db: AsyncSession = Depends(get_db), _=Depends(require_roles("admin"))):
+    r = await db.execute(select(VuSanXuat).where(VuSanXuat.id == vid))
+    vu = r.scalar_one_or_none()
+    if not vu: raise HTTPException(404)
+    await db.delete(vu)
+    return {"message": "Đã xóa vụ sản xuất"}
+
+
+# ════════════════════════════════════════════════════════
 # AUTH
 # ════════════════════════════════════════════════════════
 auth_router = APIRouter(prefix="/auth", tags=["Auth"])
@@ -404,6 +461,8 @@ async def list_ho(
     trang_thai: Optional[str] = None,
     ngay_tu: Optional[str] = None,
     ngay_den: Optional[str] = None,
+    vu_san_xuat_id: Optional[int] = None,
+    quy_trinh: Optional[str] = None,
     db: AsyncSession = Depends(get_db), _=Depends(get_current_user),
 ):
     q = select(HoChua).options(
@@ -411,6 +470,8 @@ async def list_ho(
         selectinload(HoChua.hoa_chat_list),
     )
     if trang_thai: q = q.where(HoChua.trang_thai == trang_thai)
+    if vu_san_xuat_id: q = q.where(HoChua.vu_san_xuat_id == vu_san_xuat_id)
+    if quy_trinh: q = q.where(HoChua.quy_trinh == quy_trinh)
     r = await db.execute(q.order_by(HoChua.created_at.desc()))
     return r.scalars().all()
 
@@ -437,6 +498,8 @@ async def create_ho(body: HoChuaCreate, db: AsyncSession = Depends(get_db), cu=D
         ds_muong=body.ds_muong,
         ham_luong_do=body.ham_luong_do, ph_do=body.ph_do,
         trang_thai=TrangThaiHo.tiep_nhan,
+        vu_san_xuat_id=body.vu_san_xuat_id,
+        quy_trinh=body.quy_trinh,
         ghi_chu=body.ghi_chu, created_by=cu.id,
     )
     db.add(ho)
@@ -526,10 +589,14 @@ thung_router = APIRouter(prefix="/thung-say", tags=["Sản xuất"])
 @thung_router.get("", response_model=List[ThungSayOut])
 async def list_thung(
     trang_thai: Optional[str] = None,
+    vu_san_xuat_id: Optional[int] = None,
+    quy_trinh: Optional[str] = None,
     db: AsyncSession = Depends(get_db), _=Depends(get_current_user),
 ):
     q = select(ThungSay).options(selectinload(ThungSay.thung_ho_list))
     if trang_thai: q = q.where(ThungSay.trang_thai == trang_thai)
+    if vu_san_xuat_id: q = q.where(ThungSay.vu_san_xuat_id == vu_san_xuat_id)
+    if quy_trinh: q = q.where(ThungSay.quy_trinh == quy_trinh)
     r = await db.execute(q.order_by(ThungSay.created_at.desc()))
     return r.scalars().all()
 
@@ -545,6 +612,8 @@ async def create_thung(body: ThungSayCreate, db: AsyncSession = Depends(get_db),
         thoi_gian_vao=body.thoi_gian_vao,
         ca_sx=body.ca_sx, so_nguoi=body.so_nguoi,
         vat_tu_phu=body.vat_tu_phu,
+        vu_san_xuat_id=body.vu_san_xuat_id,
+        quy_trinh=body.quy_trinh,
         ghi_chu=body.ghi_chu, created_by=cu.id,
     )
     db.add(thung)
@@ -575,20 +644,34 @@ async def ra_lo(tid: int, body: RaLoRequest, db: AsyncSession = Depends(get_db),
 lo_router = APIRouter(prefix="/lo-san-xuat", tags=["Sản xuất"])
 
 @lo_router.get("", response_model=List[LoSanXuatOut])
-async def list_lo(db: AsyncSession = Depends(get_db), _=Depends(get_current_user)):
-    r = await db.execute(select(LoSanXuat).options(selectinload(LoSanXuat.kien_list)).order_by(LoSanXuat.so_lo.desc()))
+async def list_lo(
+    vu_san_xuat_id: Optional[int] = None,
+    quy_trinh: Optional[str] = None,
+    db: AsyncSession = Depends(get_db), _=Depends(get_current_user),
+):
+    q = select(LoSanXuat).options(selectinload(LoSanXuat.kien_list))
+    if vu_san_xuat_id: q = q.where(LoSanXuat.vu_san_xuat_id == vu_san_xuat_id)
+    if quy_trinh: q = q.where(LoSanXuat.quy_trinh == quy_trinh)
+    r = await db.execute(q.order_by(LoSanXuat.so_lo.desc()))
     return r.scalars().all()
 
 @lo_router.post("", response_model=LoSanXuatOut, status_code=201)
 async def create_lo(body: LoSanXuatCreate, db: AsyncSession = Depends(get_db), _=Depends(require_roles("admin","ql_sx"))):
-    seq_res = await db.execute(select(func.count(LoSanXuat.id)))
+    # so_lo resets per vu_san_xuat
+    if body.vu_san_xuat_id:
+        seq_res = await db.execute(select(func.count(LoSanXuat.id)).where(LoSanXuat.vu_san_xuat_id == body.vu_san_xuat_id))
+    else:
+        seq_res = await db.execute(select(func.count(LoSanXuat.id)))
     so_lo = (seq_res.scalar() or 0) + 1
-    ma_lo = f"L{datetime.now().strftime('%Y')}-{so_lo:04d}"
+    year = (body.ngay_sx or datetime.now()).strftime('%Y')
+    ma_lo = f"L{year}-{so_lo:04d}"
     lo = LoSanXuat(
         ma_lo=ma_lo, so_lo=so_lo,
         san_pham_id=body.san_pham_id,
         san_pham_ten=body.san_pham_ten,
         ngay_sx=body.ngay_sx or datetime.now(timezone.utc),
+        vu_san_xuat_id=body.vu_san_xuat_id,
+        quy_trinh=body.quy_trinh,
         ghi_chu=body.ghi_chu,
     )
     db.add(lo)

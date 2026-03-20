@@ -1,6 +1,7 @@
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
 import { NavLink, Outlet, useNavigate } from 'react-router-dom'
 import { useAuthStore } from '../store/auth'
+import { useVuSanXuatStore, QUY_TRINH_OPTIONS, getQuyTrinhLabel } from '../store/vuSanXuat'
 import { T } from '../components/ui'
 
 const NAV = [
@@ -18,8 +19,13 @@ const NAV = [
 export default function AppLayout() {
   const { user, logout } = useAuthStore()
   const nav = useNavigate()
-  const [collapsed,   setCollapsed]   = useState(false)  // desktop collapse
-  const [mobileOpen,  setMobileOpen]  = useState(false)  // mobile drawer
+  const [collapsed,   setCollapsed]   = useState(false)
+  const [mobileOpen,  setMobileOpen]  = useState(false)
+  const [qtModal,     setQtModal]     = useState(false)
+
+  const { activeSeason, selectedQuyTrinh, loadActiveSeason, setQuyTrinh } = useVuSanXuatStore()
+
+  useEffect(() => { loadActiveSeason() }, [loadActiveSeason])
 
   const doLogout = () => { logout(); nav('/login') }
   const closeMobile = () => setMobileOpen(false)
@@ -209,11 +215,69 @@ export default function AppLayout() {
           padding:'0 16px', height:36, display:'flex', alignItems:'center', gap:8, flexShrink:0 }}>
           <div style={{ width:6, height:6, borderRadius:'50%', background:T.green500, animation:'pulse 2s infinite' }}/>
           <span style={{ fontSize:10, color:T.gray400 }}>Online</span>
-          <div style={{ marginLeft:'auto', fontSize:11, color:T.gray400 }}>
-            {new Date().toLocaleDateString('vi-VN', { weekday:'short', day:'2-digit', month:'2-digit', year:'numeric' })}
-            {' '}<span style={{ color:T.navy700, fontWeight:700 }}>Vụ SX: 2025–2026</span>
+          <div style={{ marginLeft:'auto', display:'flex', alignItems:'center', gap:10 }}>
+            {/* Vụ sản xuất */}
+            <span style={{ fontSize:11, color:T.navy700, fontWeight:700 }}>
+              🌿 Vụ SX: {activeSeason ? activeSeason.ten_vu : <span style={{color:T.red500}}>Chưa chọn</span>}
+            </span>
+            {/* Quy trình selector */}
+            <button onClick={()=>setQtModal(true)} style={{
+              fontSize:10, padding:'2px 8px', borderRadius:4,
+              background: selectedQuyTrinh ? T.teal600 : T.amber600,
+              color: T.white, border:'none', cursor:'pointer', fontWeight:700
+            }}>
+              ⚙️ {selectedQuyTrinh ? getQuyTrinhLabel(selectedQuyTrinh) : 'Chọn quy trình'}
+            </button>
+            <span style={{ fontSize:10, color:T.gray400 }}>
+              {new Date().toLocaleDateString('vi-VN', { weekday:'short', day:'2-digit', month:'2-digit', year:'numeric' })}
+            </span>
           </div>
         </header>
+
+        {/* Quy trình modal */}
+        {qtModal && (
+          <div style={{ position:'fixed', inset:0, zIndex:1000, display:'flex', alignItems:'center', justifyContent:'center' }}>
+            <div style={{ position:'absolute', inset:0, background:'rgba(0,0,0,.5)' }} onClick={()=>setQtModal(false)}/>
+            <div style={{ position:'relative', background:T.white, borderRadius:10, padding:24, width:460,
+              boxShadow:'0 20px 60px rgba(0,0,0,.3)', zIndex:1 }}>
+              <div style={{ fontSize:16, fontWeight:800, color:T.navy800, marginBottom:6 }}>⚙️ Chọn Quy trình sản xuất</div>
+              <div style={{ fontSize:12, color:T.gray500, marginBottom:18 }}>
+                Vụ sản xuất: <strong style={{color:T.navy700}}>{activeSeason?.ten_vu || 'Chưa có vụ active'}</strong><br/>
+                Mỗi lần nhập liệu phải chọn đúng quy trình đang thực hiện.
+              </div>
+              <div style={{ display:'flex', flexDirection:'column', gap:10 }}>
+                {QUY_TRINH_OPTIONS.map(qt => (
+                  <button key={qt.v} onClick={()=>{ setQuyTrinh(qt.v); setQtModal(false) }}
+                    style={{
+                      padding:'12px 16px', borderRadius:8, border:`2px solid ${selectedQuyTrinh===qt.v?T.teal600:T.gray200}`,
+                      background: selectedQuyTrinh===qt.v ? T.teal50||'#f0fdfa' : T.white,
+                      color: selectedQuyTrinh===qt.v ? T.teal700||T.teal600 : T.navy700,
+                      cursor:'pointer', textAlign:'left', fontWeight:700, fontSize:13,
+                      display:'flex', alignItems:'center', gap:12,
+                      transition:'all .15s',
+                    }}>
+                    <span style={{ fontSize:22 }}>
+                      {qt.v==='COM_MU_NUOC'?'🧱':qt.v==='MU_TO'?'📄':'🧪'}
+                    </span>
+                    <div>
+                      <div>{qt.l}</div>
+                      <div style={{ fontSize:11, fontWeight:400, color:T.gray500, marginTop:2 }}>
+                        {qt.v==='COM_MU_NUOC'?'Mủ nước → Hồ tiếp nhận → Thùng sấy → Cốm':
+                         qt.v==='MU_TO'?'Mủ nước → Cán → Sấy khô → Tờ mủ':
+                         'Ly tâm → Tách nước → Cô đặc → Mủ latex'}
+                      </div>
+                    </div>
+                    {selectedQuyTrinh===qt.v && <span style={{ marginLeft:'auto', color:T.teal600, fontSize:18 }}>✓</span>}
+                  </button>
+                ))}
+              </div>
+              <button onClick={()=>setQtModal(false)} style={{
+                marginTop:16, width:'100%', padding:'8px', borderRadius:6,
+                background:T.gray100, border:'none', cursor:'pointer', fontSize:12, color:T.gray500
+              }}>Đóng</button>
+            </div>
+          </div>
+        )}
 
         {/* Page content */}
         <main style={{ flex:1, overflow:'hidden', display:'flex', flexDirection:'column' }}>

@@ -58,6 +58,26 @@ class LoaiKho(str, enum.Enum):
     nhap = "nhap"
     xuat = "xuat"
 
+class QuyTrinh(str, enum.Enum):
+    com_mu_nuoc = "COM_MU_NUOC"   # Cốm từ mủ nước
+    mu_to       = "MU_TO"         # Mủ tờ (RSS)
+    mu_ly_tam   = "MU_LY_TAM"    # Mủ ly tâm
+
+
+# ══════════════════════════════════════════════════════════
+# VỤ SẢN XUẤT
+# ══════════════════════════════════════════════════════════
+class VuSanXuat(Base):
+    __tablename__ = "vu_san_xuat"
+    id              = Column(Integer, primary_key=True)
+    ma_vu           = Column(String(30), unique=True, nullable=False, index=True)
+    ten_vu          = Column(String(100), nullable=False)
+    ngay_bat_dau    = Column(DateTime, nullable=True)
+    ngay_ket_thuc   = Column(DateTime, nullable=True)
+    is_active       = Column(Boolean, default=False)
+    ghi_chu         = Column(Text, nullable=True)
+    created_at      = Column(DateTime, server_default=func.now())
+
 
 # ══════════════════════════════════════════════════════════
 # USERS & AUTH
@@ -223,6 +243,8 @@ class PhieuCan(Base):
     trang_thai  = Column(Enum(TrangThaiPhieuCan), default=TrangThaiPhieuCan.cho_duyet)
     ho_id       = Column(Integer, ForeignKey("ho_chua.id"), nullable=True)
     ghi_chu     = Column(Text, nullable=True)
+    vu_san_xuat_id  = Column(Integer, ForeignKey("vu_san_xuat.id"), nullable=True)
+    quy_trinh       = Column(Enum(QuyTrinh), nullable=True)
     created_at  = Column(DateTime, server_default=func.now())
 
     ho_chua = relationship("HoChua", back_populates="phieu_can_list", lazy="select")
@@ -244,6 +266,8 @@ class HoChua(Base):
     ph_do               = Column(Float, nullable=True)
     trang_thai          = Column(Enum(TrangThaiHo), default=TrangThaiHo.tiep_nhan)
     ghi_chu             = Column(Text, nullable=True)
+    vu_san_xuat_id      = Column(Integer, ForeignKey("vu_san_xuat.id"), nullable=True)
+    quy_trinh           = Column(Enum(QuyTrinh), nullable=True)
     created_by          = Column(Integer, ForeignKey("users.id"), nullable=True)
     created_at          = Column(DateTime, server_default=func.now())
     updated_at          = Column(DateTime, server_default=func.now(), onupdate=func.now())
@@ -284,6 +308,8 @@ class ThungSay(Base):
     vat_tu_phu      = Column(JSON, default=list)            # [{ten,sl,dvt}]
     trang_thai      = Column(Enum(TrangThaiThung), default=TrangThaiThung.dang_xay)
     ghi_chu         = Column(Text, nullable=True)
+    vu_san_xuat_id  = Column(Integer, ForeignKey("vu_san_xuat.id"), nullable=True)
+    quy_trinh       = Column(Enum(QuyTrinh), nullable=True)
     created_by      = Column(Integer, ForeignKey("users.id"), nullable=True)
     created_at      = Column(DateTime, server_default=func.now())
     updated_at      = Column(DateTime, server_default=func.now(), onupdate=func.now())
@@ -318,6 +344,8 @@ class LoSanXuat(Base):
     ngay_sx     = Column(DateTime, nullable=True)
     trang_thai  = Column(String(30), default="sx")
     ghi_chu     = Column(Text, nullable=True)
+    vu_san_xuat_id  = Column(Integer, ForeignKey("vu_san_xuat.id"), nullable=True)
+    quy_trinh       = Column(Enum(QuyTrinh), nullable=True)
     created_at  = Column(DateTime, server_default=func.now())
 
     san_pham    = relationship("SanPham", lazy="select")
@@ -357,6 +385,8 @@ class PhieuKho(Base):
     so_hd       = Column(String(60), nullable=True)
     ngay        = Column(DateTime, nullable=True)
     ghi_chu     = Column(Text, nullable=True)
+    vu_san_xuat_id  = Column(Integer, ForeignKey("vu_san_xuat.id"), nullable=True)
+    quy_trinh       = Column(Enum(QuyTrinh), nullable=True)
     created_by  = Column(Integer, ForeignKey("users.id"), nullable=True)
     created_at  = Column(DateTime, server_default=func.now())
 

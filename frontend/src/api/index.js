@@ -121,6 +121,16 @@ export const baoCaoApi = {
   chiPhi:     (p) => api.get('/bao-cao/chi-phi',     { params: p }),
 }
 
+// ── Vụ sản xuất ──────────────────────────────────────────
+export const vuSanXuatApi = {
+  list:      ()      => api.get('/vu-san-xuat'),
+  active:    ()      => api.get('/vu-san-xuat/active'),
+  create:    (d)     => api.post('/vu-san-xuat', d),
+  update:    (id, d) => api.put(`/vu-san-xuat/${id}`, d),
+  setActive: (id)    => api.patch(`/vu-san-xuat/${id}/set-active`),
+  remove:    (id)    => api.delete(`/vu-san-xuat/${id}`),
+}
+
 // ── Cài đặt ──────────────────────────────────────────────
 export const settingsApi = {
   list:   ()      => api.get('/settings'),

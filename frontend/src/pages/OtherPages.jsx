@@ -9,8 +9,10 @@ import {
   settingsApi,
   usersApi,
   baoCaoApi,
+  vuSanXuatApi,
 } from '../api'
 import { T,Btn,Toolbar,Sep,DT,Modal,Grid,Fi,Fs,Fta,fmt,fmtDate,Tabs } from '../components/ui'
+import { useVuSanXuatStore } from '../store/vuSanXuat'
 
 // ════════════════════════════════════════════════════════
 // KhoPage
@@ -292,7 +294,121 @@ function SettingsTab({keys}) {
   )
 }
 
+// ════════════════════════════════════════════════════════
+// VuSanXuatTab
+// ════════════════════════════════════════════════════════
+function VuSanXuatTab() {
+  const [list, setList]     = useState([])
+  const [loading, setLoading] = useState(false)
+  const [modal, setModal]   = useState(null)  // null | 'create' | 'edit'
+  const [form, setForm]     = useState({})
+  const [saving, setSaving] = useState(false)
+  const { setActiveSeason } = useVuSanXuatStore()
+  const f = (k,v) => setForm(p=>({...p,[k]:v}))
+
+  const load = useCallback(async () => {
+    setLoading(true)
+    try { const {data} = await vuSanXuatApi.list(); setList(data) }
+    catch { toast.error('Lỗi tải vụ sản xuất') } finally { setLoading(false) }
+  }, [])
+
+  useEffect(() => { load() }, [load])
+
+  const save = async () => {
+    if (!form.ma_vu || !form.ten_vu) return toast.error('Nhập mã và tên vụ sản xuất')
+    setSaving(true)
+    try {
+      if (modal === 'create') {
+        await vuSanXuatApi.create(form)
+        toast.success('Đã tạo vụ sản xuất')
+      } else {
+        await vuSanXuatApi.update(form.id, form)
+        toast.success('Đã cập nhật vụ sản xuất')
+      }
+      setModal(null); load()
+    } catch(e) { toast.error(e.response?.data?.detail||'Lỗi') } finally { setSaving(false) }
+  }
+
+  const setActive = async (vu) => {
+    try {
+      const {data} = await vuSanXuatApi.setActive(vu.id)
+      toast.success(`Đã đặt "${vu.ten_vu}" làm vụ đang hoạt động`)
+      setActiveSeason(data)
+      load()
+    } catch(e) { toast.error(e.response?.data?.detail||'Lỗi') }
+  }
+
+  const remove = async (vu) => {
+    if (!window.confirm(`Xóa vụ "${vu.ten_vu}"?`)) return
+    try { await vuSanXuatApi.remove(vu.id); toast.success('Đã xóa'); load() }
+    catch(e) { toast.error(e.response?.data?.detail||'Không thể xóa') }
+  }
+
+  const cols = [
+    { k:'ma_vu',  label:'Mã vụ',  min:100, bold:true, fg:_=>T.navy700 },
+    { k:'ten_vu', label:'Tên vụ', min:160 },
+    { k:'ngay_bat_dau', label:'Bắt đầu', min:100, render:r=>r.ngay_bat_dau?fmtDate(r.ngay_bat_dau):'—' },
+    { k:'ngay_ket_thuc',label:'Kết thúc',min:100, render:r=>r.ngay_ket_thuc?fmtDate(r.ngay_ket_thuc):'—' },
+    { k:'is_active', label:'Trạng thái', min:100, render:r=>(
+      r.is_active
+        ? <span style={{background:T.green100,color:T.green600,borderRadius:4,padding:'2px 8px',fontSize:11,fontWeight:700}}>● Đang hoạt động</span>
+        : <span style={{color:T.gray400,fontSize:11}}>○ Không hoạt động</span>
+    )},
+    { k:'_actions', label:'', min:160, render:r=>(
+      <div style={{display:'flex',gap:6}} onClick={e=>e.stopPropagation()}>
+        {!r.is_active && (
+          <button onClick={()=>setActive(r)} style={{fontSize:10,padding:'2px 8px',borderRadius:4,background:T.teal600,color:T.white,border:'none',cursor:'pointer',fontWeight:700}}>
+            ✓ Đặt Active
+          </button>
+        )}
+        <button onClick={()=>{setForm({...r,ngay_bat_dau:r.ngay_bat_dau?.slice(0,10),ngay_ket_thuc:r.ngay_ket_thuc?.slice(0,10)});setModal('edit')}}
+          style={{fontSize:10,padding:'2px 8px',borderRadius:4,background:T.gray100,color:T.gray700,border:'none',cursor:'pointer'}}>
+          ✏️ Sửa
+        </button>
+        <button onClick={()=>remove(r)}
+          style={{fontSize:10,padding:'2px 8px',borderRadius:4,background:T.red50||'#fef2f2',color:T.red500,border:'none',cursor:'pointer'}}>
+          🗑️
+        </button>
+      </div>
+    )},
+  ]
+
+  return (
+    <div style={{display:'flex',flexDirection:'column',height:'100%'}}>
+      <Toolbar>
+        <Btn c="＋ Tạo vụ sản xuất" v="success" onClick={()=>{
+          const y = new Date().getFullYear()
+          setForm({ ma_vu:`VU${y}-${y+1}`, ten_vu:`Vụ ${y}-${y+1}`,
+            ngay_bat_dau:`${y}-10-01`, ngay_ket_thuc:`${y+1}-09-30`, is_active:false, ghi_chu:'' })
+          setModal('create')
+        }}/>
+        <Sep/>
+        <span style={{fontSize:11,color:T.gray500}}>
+          {list.length} vụ | Active: {list.filter(v=>v.is_active).map(v=>v.ten_vu).join(', ')||'Chưa có'}
+        </span>
+      </Toolbar>
+      <DT cols={cols} rows={list} loading={loading}/>
+
+      <Modal title={modal==='create'?'🌿 Tạo vụ sản xuất':'✏️ Cập nhật vụ sản xuất'}
+        open={!!modal} onClose={()=>setModal(null)} w={500}>
+        <Grid cols={2} gap={12}>
+          <Fi label="Mã vụ" req value={form.ma_vu} onChange={v=>f('ma_vu',v)} placeholder="VU2025-2026"/>
+          <Fi label="Tên vụ" req value={form.ten_vu} onChange={v=>f('ten_vu',v)} placeholder="Vụ 2025-2026" span={1}/>
+          <Fi label="Ngày bắt đầu" type="date" value={form.ngay_bat_dau} onChange={v=>f('ngay_bat_dau',v)}/>
+          <Fi label="Ngày kết thúc" type="date" value={form.ngay_ket_thuc} onChange={v=>f('ngay_ket_thuc',v)}/>
+          <Fta label="Ghi chú" value={form.ghi_chu} onChange={v=>f('ghi_chu',v)} rows={2} span={2}/>
+        </Grid>
+        <div style={{display:'flex',justifyContent:'flex-end',gap:8,marginTop:16,paddingTop:12,borderTop:`1px solid ${T.gray200}`}}>
+          <Btn c="Hủy" v="ghost" onClick={()=>setModal(null)}/>
+          <Btn c={saving?'⏳...':'💾 Lưu'} v="success" onClick={save} disabled={saving}/>
+        </div>
+      </Modal>
+    </div>
+  )
+}
+
 const CD_TABS = [
+  {id:'vu_sx',   label:'Vụ sản xuất', icon:'🌿'},
   {id:'users',   label:'Người dùng',  icon:'👤'},
   {id:'hethong', label:'Thông tin',   icon:'🏢'},
   {id:'sxcfg',   label:'Cài đặt SX', icon:'⚙️'},
@@ -411,11 +527,12 @@ function CostSettingsTab() {
 }
 
 export function CaiDatPage() {
-  const [tab,setTab] = useState('users')
+  const [tab,setTab] = useState('vu_sx')
   return (
     <div style={{display:'flex',flexDirection:'column',height:'100%'}}>
       <Tabs tabs={CD_TABS} active={tab} onChange={setTab}/>
       <div style={{flex:1,overflow:'hidden',display:'flex',flexDirection:'column'}}>
+        {tab==='vu_sx'   && <VuSanXuatTab/>}
         {tab==='users'   && <UsersTab/>}
         {tab==='hethong' && <SettingsTab keys={HT_KEYS}/>}
         {tab==='sxcfg'   && <SettingsTab keys={SX_KEYS}/>}

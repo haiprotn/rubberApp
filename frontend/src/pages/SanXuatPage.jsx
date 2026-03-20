@@ -2,23 +2,57 @@ import { useState, useEffect, useCallback } from 'react'
 import toast from 'react-hot-toast'
 import { hoChuaApi, thungSayApi, loSanXuatApi, phieuCanApi, sanPhamApi, baoCaoApi } from '../api'
 import { T,Btn,Toolbar,Sep,DT,Modal,Grid,Fi,Fs,Fta,Tabs,Chip,fmt,fmtDate,fmtDT,InfoRow,d } from '../components/ui'
+import { useVuSanXuatStore, getQuyTrinhLabel } from '../store/vuSanXuat'
 
 const MUONG_LIST = Array.from({length:36},(_,i)=>`M${String(i+1).padStart(2,'0')}`)
 const CA_OPTIONS = ['Ca 1','Ca 2','Ca 3']
+
+/* ════ BANNER VỤ SX + QUY TRÌNH ══════════════════════ */
+function VuQtBanner({ onChangeQt }) {
+  const { activeSeason, selectedQuyTrinh } = useVuSanXuatStore()
+  return (
+    <div style={{ background:T.navy900, borderBottom:`1px solid ${T.navy700}`,
+      padding:'6px 14px', display:'flex', alignItems:'center', gap:16, flexShrink:0, flexWrap:'wrap' }}>
+      <div style={{ display:'flex', alignItems:'center', gap:8 }}>
+        <span style={{ fontSize:11, color:'#64748b' }}>Vụ SX:</span>
+        {activeSeason
+          ? <span style={{ fontSize:12, fontWeight:700, color:T.teal400||T.teal600 }}>{activeSeason.ten_vu}</span>
+          : <span style={{ fontSize:11, color:T.red400||T.red500 }}>⚠️ Chưa có vụ sản xuất active — vào Cài đặt → Vụ SX để thiết lập</span>
+        }
+      </div>
+      <div style={{ display:'flex', alignItems:'center', gap:8 }}>
+        <span style={{ fontSize:11, color:'#64748b' }}>Quy trình:</span>
+        {selectedQuyTrinh
+          ? <span style={{ fontSize:12, fontWeight:700, color:T.amber400||T.amber600,
+              background:'rgba(251,191,36,.15)', borderRadius:4, padding:'2px 8px' }}>
+              {getQuyTrinhLabel(selectedQuyTrinh)}
+            </span>
+          : <span style={{ fontSize:11, color:T.red400||T.red500, fontWeight:700 }}>
+              ⚠️ Chưa chọn quy trình
+            </span>
+        }
+        <button onClick={onChangeQt} style={{ fontSize:10, color:T.teal400||T.teal600, background:'transparent',
+          border:`1px solid ${T.navy600}`, borderRadius:4, padding:'2px 8px', cursor:'pointer' }}>
+          Đổi
+        </button>
+      </div>
+    </div>
+  )
+}
 
 /* ════ TAB HỒ CHỨA ════════════════════════════════════ */
 function HoTab() {
   const [list,setList]       = useState([])
   const [loading,setLoading] = useState(false)
   const [sel,setSel]         = useState(null)
-  const [modal,setModal]     = useState(null)   // null | 'create' | 'edit'
+  const [modal,setModal]     = useState(null)
   const [form,setForm]       = useState({})
   const [saving,setSaving]   = useState(false)
   const [deleting,setDeleting] = useState(false)
   const [phieus,setPhieus]   = useState([])
   const [sanPhams,setSanPhams] = useState([])
-  // detail panel sub-tab
-  const [detailTab,setDetailTab] = useState('xe')  // 'xe' | 'hc' | 'edit'
+  const [detailTab,setDetailTab] = useState('xe')
+  const { activeSeason, selectedQuyTrinh } = useVuSanXuatStore()
   const f = (k,v)=>setForm(p=>({...p,[k]:v}))
 
   const load = useCallback(async()=>{
@@ -60,12 +94,17 @@ function HoTab() {
     if (modal === 'create') {
       if (!form.ngay) return toast.error('Chọn ngày')
       if (!form.ho_so) return toast.error('Nhập số hồ (hồ vật lý số mấy)')
+      if (!selectedQuyTrinh) return toast.error('Chưa chọn quy trình sản xuất — nhấn nút "Đổi" ở trên')
     }
     setSaving(true)
     try {
       if (modal === 'create') {
-        await hoChuaApi.create({ ...form, ho_so:parseInt(form.ho_so)||null,
-          ham_luong_do:+form.ham_luong_do||null, ph_do:+form.ph_do||null })
+        await hoChuaApi.create({
+          ...form, ho_so:parseInt(form.ho_so)||null,
+          ham_luong_do:+form.ham_luong_do||null, ph_do:+form.ph_do||null,
+          vu_san_xuat_id: activeSeason?.id || null,
+          quy_trinh: selectedQuyTrinh || null,
+        })
         toast.success('Đã tạo hồ tiếp nhận')
       } else {
         await hoChuaApi.update(sel.id, {
@@ -415,6 +454,7 @@ function ThungTab() {
   const [saving,setSaving] = useState(false)
   const [hoList,setHoList] = useState([])
   const [sanPhams,setSanPhams] = useState([])
+  const { activeSeason, selectedQuyTrinh } = useVuSanXuatStore()
   const f = (k,v)=>setForm(p=>({...p,[k]:v}))
 
   const load = useCallback(async()=>{
@@ -430,6 +470,7 @@ function ThungTab() {
   },[])
 
   const save = async () => {
+    if (!selectedQuyTrinh) return toast.error('Chưa chọn quy trình sản xuất')
     setSaving(true)
     try {
       await thungSayApi.create({
@@ -438,6 +479,8 @@ function ThungTab() {
         ca_sx:form.ca_sx, so_nguoi:+form.so_nguoi||0,
         vat_tu_phu:form.vat_tu_phu||[],
         ho_list:(form.ho_list||[]).filter(h=>h.ho_id),
+        vu_san_xuat_id: activeSeason?.id || null,
+        quy_trinh: selectedQuyTrinh || null,
         ghi_chu:form.ghi_chu,
       })
       toast.success('Đã tạo thùng sấy'); setModal(null); load()
@@ -546,6 +589,7 @@ function LoKienTab() {
   const [saving,setSaving] = useState(false)
   const [thungs,setThungs] = useState([])
   const [sanPhams,setSanPhams] = useState([])
+  const { activeSeason, selectedQuyTrinh } = useVuSanXuatStore()
   const f = (k,v)=>setForm(p=>({...p,[k]:v}))
 
   const load = useCallback(async()=>{
@@ -562,6 +606,7 @@ function LoKienTab() {
 
   const save = async () => {
     if (!form.san_pham_ten) return toast.error('Chọn sản phẩm')
+    if (!selectedQuyTrinh) return toast.error('Chưa chọn quy trình sản xuất')
     setSaving(true)
     try {
       const kien_list = ['A','B'].map(ab=>({
@@ -571,7 +616,12 @@ function LoKienTab() {
         trong_luong_banh:+form[`tl_${ab}`]||33.33,
         vat_tu_dong_goi:[],
       })).filter(k=>k.thung_id)
-      await loSanXuatApi.create({ san_pham_ten:form.san_pham_ten, kien_list, ngay_sx:new Date().toISOString() })
+      await loSanXuatApi.create({
+        san_pham_ten:form.san_pham_ten, kien_list,
+        ngay_sx:new Date().toISOString(),
+        vu_san_xuat_id: activeSeason?.id || null,
+        quy_trinh: selectedQuyTrinh || null,
+      })
       toast.success('Đã tạo lô thành phẩm'); setModal(false); load()
     } catch(e){ toast.error(e.response?.data?.detail||'Lỗi') } finally{ setSaving(false) }
   }
@@ -698,13 +748,64 @@ const SX_TABS = [
   { id:'baocao', label:'Báo cáo SX',   icon:'📊' },
 ]
 
+const QUY_TRINH_LABELS = {
+  COM_MU_NUOC: 'Cốm từ mủ nước',
+  MU_TO:       'Mủ tờ (RSS)',
+  MU_LY_TAM:  'Mủ ly tâm',
+}
+
 export default function SanXuatPage() {
   const [tab, setTab] = useState('ho')
+  const [showQtPicker, setShowQtPicker] = useState(false)
+  const { activeSeason, selectedQuyTrinh, setQuyTrinh } = useVuSanXuatStore()
   const PAGE = { ho:<HoTab/>, thung:<ThungTab/>, lo:<LoKienTab/>, baocao:<BaoCaoTab/> }
+
   return (
     <div style={{display:'flex',flexDirection:'column',height:'100%'}}>
+      {/* Banner vụ sản xuất + quy trình */}
+      <VuQtBanner onChangeQt={()=>setShowQtPicker(true)}/>
       <Tabs tabs={SX_TABS} active={tab} onChange={setTab}/>
       <div style={{flex:1,overflow:'hidden',display:'flex',flexDirection:'column'}}>{PAGE[tab]}</div>
+
+      {/* Quy trình picker modal */}
+      {showQtPicker && (
+        <div style={{position:'fixed',inset:0,zIndex:900,display:'flex',alignItems:'center',justifyContent:'center'}}>
+          <div style={{position:'absolute',inset:0,background:'rgba(0,0,0,.5)'}} onClick={()=>setShowQtPicker(false)}/>
+          <div style={{position:'relative',background:T.white,borderRadius:10,padding:24,width:440,
+            boxShadow:'0 20px 60px rgba(0,0,0,.3)',zIndex:1}}>
+            <div style={{fontSize:16,fontWeight:800,color:T.navy800,marginBottom:6}}>⚙️ Chọn Quy trình sản xuất</div>
+            {!activeSeason && (
+              <div style={{background:T.red50||'#fef2f2',border:`1px solid ${T.red200||'#fca5a5'}`,
+                borderRadius:6,padding:'8px 12px',fontSize:12,color:T.red600||'#dc2626',marginBottom:12}}>
+                ⚠️ Chưa có vụ sản xuất đang hoạt động. Vào <strong>Cài đặt → Vụ sản xuất</strong> để thiết lập.
+              </div>
+            )}
+            <div style={{fontSize:12,color:T.gray500,marginBottom:16}}>
+              Vụ SX: <strong style={{color:T.navy700}}>{activeSeason?.ten_vu||'—'}</strong>
+            </div>
+            <div style={{display:'flex',flexDirection:'column',gap:10}}>
+              {Object.entries(QUY_TRINH_LABELS).map(([v,l])=>(
+                <button key={v} onClick={()=>{setQuyTrinh(v);setShowQtPicker(false)}}
+                  style={{padding:'12px 16px',borderRadius:8,
+                    border:`2px solid ${selectedQuyTrinh===v?T.teal600:T.gray200}`,
+                    background:selectedQuyTrinh===v?(T.teal50||'#f0fdfa'):T.white,
+                    color:selectedQuyTrinh===v?T.teal700||T.teal600:T.navy700,
+                    cursor:'pointer',textAlign:'left',fontWeight:700,fontSize:13,
+                    display:'flex',alignItems:'center',gap:10}}>
+                  <span style={{fontSize:20}}>
+                    {v==='COM_MU_NUOC'?'🧱':v==='MU_TO'?'📄':'🧪'}
+                  </span>
+                  {l}
+                  {selectedQuyTrinh===v && <span style={{marginLeft:'auto',color:T.teal600}}>✓</span>}
+                </button>
+              ))}
+            </div>
+            <button onClick={()=>setShowQtPicker(false)} style={{
+              marginTop:14,width:'100%',padding:'8px',borderRadius:6,
+              background:T.gray100,border:'none',cursor:'pointer',fontSize:12,color:T.gray500}}>Đóng</button>
+          </div>
+        </div>
+      )}
     </div>
   )
 }

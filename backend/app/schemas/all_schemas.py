@@ -5,13 +5,28 @@ from pydantic import BaseModel, Field, EmailStr
 from app.models.all_models import (
     UserRole, LoaiHD, TrangThaiHD, TrangThaiHo,
     TrangThaiThung, TrangThaiKien, NguonPhieuCan,
-    TrangThaiPhieuCan, LoaiKho,
+    TrangThaiPhieuCan, LoaiKho, QuyTrinh,
 )
 
 
 # ── Shared ──────────────────────────────────────────────
 class MsgResponse(BaseModel):
     message: str
+
+
+# ── Vụ sản xuất ────────────────────────────────────────
+class VuSanXuatCreate(BaseModel):
+    ma_vu: str
+    ten_vu: str
+    ngay_bat_dau: Optional[datetime] = None
+    ngay_ket_thuc: Optional[datetime] = None
+    is_active: bool = False
+    ghi_chu: Optional[str] = None
+
+class VuSanXuatOut(VuSanXuatCreate):
+    id: int
+    created_at: datetime
+    class Config: from_attributes = True
 
 
 # ── Auth ────────────────────────────────────────────────
@@ -211,6 +226,8 @@ class PhieuCanOut(BaseModel):
     nguon: NguonPhieuCan
     trang_thai: TrangThaiPhieuCan
     ho_id: Optional[int]
+    quy_trinh: Optional[QuyTrinh] = None
+    vu_san_xuat_id: Optional[int] = None
     ghi_chu: Optional[str]
     created_at: datetime
     class Config: from_attributes = True
@@ -221,6 +238,8 @@ class PhieuCanCreate(BaseModel):
     trong_luong: float
     ham_luong: float
     thoi_gian: Optional[datetime] = None
+    quy_trinh: Optional[QuyTrinh] = None
+    vu_san_xuat_id: Optional[int] = None
     ghi_chu: Optional[str] = None
 
 
@@ -241,6 +260,8 @@ class HoChuaCreate(BaseModel):
     hoa_chat_list: List[HoHoaChatIn] = []
     ham_luong_do: Optional[float] = None
     ph_do: Optional[float] = None
+    vu_san_xuat_id: Optional[int] = None
+    quy_trinh: Optional[QuyTrinh] = None
     ghi_chu: Optional[str] = None
 
 class HoChuaUpdate(BaseModel):
@@ -279,6 +300,8 @@ class HoChuaOut(BaseModel):
     ph_do: Optional[float]
     trang_thai: TrangThaiHo
     ghi_chu: Optional[str]
+    vu_san_xuat_id: Optional[int] = None
+    quy_trinh: Optional[QuyTrinh] = None
     phieu_can_list: List[PhieuCanBrief] = []
     hoa_chat_list: List[HoHoaChatOut] = []
     created_at: datetime
@@ -298,6 +321,8 @@ class ThungSayCreate(BaseModel):
     so_nguoi: Optional[int] = None
     vat_tu_phu: List[dict] = []
     ho_list: List[ThungHoIn] = []
+    vu_san_xuat_id: Optional[int] = None
+    quy_trinh: Optional[QuyTrinh] = None
     ghi_chu: Optional[str] = None
 
 class RaLoRequest(BaseModel):
@@ -328,6 +353,8 @@ class ThungSayOut(BaseModel):
     vat_tu_phu: List[dict]
     trang_thai: TrangThaiThung
     ghi_chu: Optional[str]
+    vu_san_xuat_id: Optional[int] = None
+    quy_trinh: Optional[QuyTrinh] = None
     thung_ho_list: List[ThungHoOut] = []
     created_at: datetime
     class Config: from_attributes = True
@@ -346,6 +373,8 @@ class LoSanXuatCreate(BaseModel):
     san_pham_ten: str
     ngay_sx: Optional[datetime] = None
     kien_list: List[KienBanhIn]
+    vu_san_xuat_id: Optional[int] = None
+    quy_trinh: Optional[QuyTrinh] = None
     ghi_chu: Optional[str] = None
 
 class KienBanhOut(BaseModel):
@@ -368,6 +397,8 @@ class LoSanXuatOut(BaseModel):
     san_pham_ten: Optional[str]
     ngay_sx: Optional[datetime]
     trang_thai: str
+    vu_san_xuat_id: Optional[int] = None
+    quy_trinh: Optional[QuyTrinh] = None
     kien_list: List[KienBanhOut] = []
     created_at: datetime
     class Config: from_attributes = True
