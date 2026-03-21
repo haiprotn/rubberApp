@@ -132,6 +132,46 @@ export const vuSanXuatApi = {
   remove:    (id)    => api.delete(`/vu-san-xuat/${id}`),
 }
 
+// ── Error helpers ─────────────────────────────────────────
+export function parseError(e) {
+  if (!e?.response) {
+    return { isInput: false, msg: 'Không kết nối được máy chủ. Kiểm tra đường truyền mạng và thử lại.' }
+  }
+  const { status, data } = e.response
+  if (status === 422) {
+    const detail = data?.detail
+    if (Array.isArray(detail)) {
+      const hints = detail.map(d => {
+        const field = (d.loc || []).slice(1).join('.') || ''
+        return field ? `${field}: ${d.msg}` : d.msg
+      }).join('; ')
+      return { isInput: true, msg: `Dữ liệu không hợp lệ — ${hints}. Kiểm tra lại các trường đã nhập.` }
+    }
+    return { isInput: true, msg: 'Dữ liệu không hợp lệ. Kiểm tra lại các trường bắt buộc.' }
+  }
+  if (status === 400 || status === 409) {
+    const msg = typeof data?.detail === 'string' ? data.detail
+      : status === 409 ? 'Dữ liệu đã tồn tại, kiểm tra lại mã hoặc tên.' : 'Yêu cầu không hợp lệ.'
+    return { isInput: true, msg }
+  }
+  if (status === 404) {
+    return { isInput: false, msg: typeof data?.detail === 'string' ? data.detail : 'Không tìm thấy dữ liệu.' }
+  }
+  if (status === 403) {
+    return { isInput: false, msg: 'Bạn không có quyền thực hiện thao tác này.' }
+  }
+  if (status >= 500) {
+    return { isInput: false, msg: 'Lỗi máy chủ. Vui lòng thử lại sau hoặc báo cáo bộ phận IT.' }
+  }
+  const fallback = typeof data?.detail === 'string' ? data.detail : 'Lỗi không xác định.'
+  return { isInput: false, msg: fallback }
+}
+
+export function errMsg(e) {
+  const { isInput, msg } = parseError(e)
+  return isInput ? `⚠️ Nhập liệu: ${msg}` : `🔴 Hệ thống: ${msg}`
+}
+
 // ── Cài đặt ──────────────────────────────────────────────
 export const settingsApi = {
   list:   ()      => api.get('/settings'),

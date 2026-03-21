@@ -3,7 +3,7 @@
 // ════════════════════════════════════════════════════════
 import { useState, useEffect, useCallback } from 'react'
 import toast from 'react-hot-toast'
-import { lichHangApi } from '../api'
+import { lichHangApi, errMsg } from '../api'
 import { T,Btn,Toolbar,Sep,DT,Modal,Grid,Fi,Fs,Fta,Tabs,Chip,fmt,fmtUSD,fmtDate,fmtDT,d } from '../components/ui'
 
 const PT_TT = ['TT','LC','CAD','DP']
@@ -31,7 +31,7 @@ export function LichHangPage() {
   const load = useCallback(async()=>{
     setLoading(true)
     try { const {data}=await lichHangApi.list({loai,trang_thai:ttFilter||undefined}); setList(data) }
-    catch{ toast.error('Lỗi') } finally{ setLoading(false) }
+    catch(e){ toast.error(errMsg(e)) } finally{ setLoading(false) }
   },[loai,ttFilter])
 
   useEffect(()=>{ load() },[load])
@@ -45,13 +45,13 @@ export function LichHangPage() {
       if(isNew) await lichHangApi.create(form)
       else await lichHangApi.update(sel.id,form)
       toast.success('Đã lưu'); setModal(false); setSel(null); load()
-    } catch(e){ toast.error(e.response?.data?.detail||'Lỗi') } finally{ setSaving(false) }
+    } catch(e){ toast.error(errMsg(e)) } finally{ setSaving(false) }
   }
 
   const del = async ()=>{
     if(!sel||!window.confirm('Xóa lịch hàng?')) return
     try{ await lichHangApi.remove(sel.id); toast.success('Đã xóa'); setSel(null); load() }
-    catch{ toast.error('Lỗi') }
+    catch(e){ toast.error(errMsg(e)) }
   }
 
   const cols = [

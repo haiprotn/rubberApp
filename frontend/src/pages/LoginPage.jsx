@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import toast from 'react-hot-toast'
-import { authApi } from '../api'
+import { authApi, errMsg } from '../api'
 import { useAuthStore } from '../store/auth'
 import { T } from '../components/ui'
 
@@ -21,7 +21,7 @@ export default function LoginPage() {
       toast.success(`Chào mừng, ${data.ho_ten}!`)
       nav('/')
     } catch (err) {
-      toast.error(err.response?.data?.detail || 'Đăng nhập thất bại')
+      toast.error(errMsg(err))
     } finally {
       setLoading(false)
     }

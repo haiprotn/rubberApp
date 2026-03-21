@@ -1,6 +1,6 @@
 import { useState, useEffect, useCallback, useRef } from 'react'
 import toast from 'react-hot-toast'
-import { hoChuaApi, sanPhamApi, hoaChatApi, phieuCanApi } from '../api'
+import { hoChuaApi, sanPhamApi, hoaChatApi, phieuCanApi, errMsg } from '../api'
 import { T, Btn } from '../components/ui'
 
 const ST = {
@@ -56,7 +56,7 @@ export default function BatchHoPage() {
   const loadTanks = useCallback(async () => {
     setLoading(true)
     try { const { data } = await hoChuaApi.list(); setTanks(data) }
-    catch { toast.error('Không tải được danh sách hồ') }
+    catch(e) { toast.error(errMsg(e)) }
     finally { setLoading(false) }
   }, [])
 
@@ -70,7 +70,7 @@ export default function BatchHoPage() {
   const loadPendingPhieu = useCallback(async () => {
     setLoadingPhieu(true)
     try { const { data } = await phieuCanApi.list({ chua_gan: true }); setPendingPhieu(data) }
-    catch { toast.error('Lỗi tải phiếu chờ') }
+    catch(e) { toast.error(errMsg(e)) }
     finally { setLoadingPhieu(false) }
   }, [])
 
@@ -129,7 +129,7 @@ export default function BatchHoPage() {
       await loadTanks()
       setTab('tiep_nhan')
       toast.success(`Đã tạo hồ ${data.ma_ho}`)
-    } catch (e) { toast.error(e.response?.data?.detail || 'Lỗi tạo hồ') }
+    } catch (e) { toast.error(errMsg(e)) }
     finally { setSaving(false) }
   }
 
@@ -144,7 +144,7 @@ export default function BatchHoPage() {
       setHo(prev => ({ ...prev, ...data }))
       setTanks(prev => prev.map(t => t.id === data.id ? { ...t, ...data } : t))
       toast.success('Đã lưu thông tin hồ')
-    } catch { toast.error('Lỗi lưu') }
+    } catch(e) { toast.error(errMsg(e)) }
     finally { setSaving(false) }
   }
 
@@ -158,7 +158,7 @@ export default function BatchHoPage() {
       setTanks(prev => prev.map(t => t.id === data.id ? { ...t, ...data } : t))
       setPendingPhieu(prev => prev.filter(p => p.ma_phieu !== ma_phieu))
       toast.success(`Đã gán ${ma_phieu}`)
-    } catch (e) { toast.error(e.response?.data?.detail || 'Lỗi gán phiếu') }
+    } catch (e) { toast.error(errMsg(e)) }
     finally { setAssigning(null) }
   }
 
@@ -175,7 +175,7 @@ export default function BatchHoPage() {
       setPendingPhieu(prev => prev.filter(p => p.ma_phieu !== ma))
       setScanVal('')
       toast.success(`Đã gán: ${ma}`)
-    } catch (e) { toast.error(e.response?.data?.detail || 'Không tìm thấy phiếu') }
+    } catch (e) { toast.error(errMsg(e)) }
     finally {
       setScanning(false)
       setTimeout(() => scanRef.current?.focus(), 80)
@@ -194,7 +194,7 @@ export default function BatchHoPage() {
       setHo(prev => ({ ...prev, ...data }))
       setTanks(prev => prev.map(t => t.id === data.id ? { ...t, ...data } : t))
       toast.success('Đã lưu thông số')
-    } catch { toast.error('Lỗi lưu') }
+    } catch(e) { toast.error(errMsg(e)) }
     finally { setSaving(false) }
   }
 
@@ -211,7 +211,7 @@ export default function BatchHoPage() {
       const { data } = await hoChuaApi.setHoaChat(ho.id, list)
       setHo(prev => ({ ...prev, ...data }))
       toast.success('Đã lưu hóa chất')
-    } catch { toast.error('Lỗi lưu hóa chất') }
+    } catch(e) { toast.error(errMsg(e)) }
     finally { setSavingHc(false) }
   }
 
@@ -223,7 +223,7 @@ export default function BatchHoPage() {
       setHo(data)
       setTanks(prev => prev.map(t => t.id === data.id ? { ...t, trang_thai:'daxuly' } : t))
       toast.success('Hồ đã đánh dấu đầy')
-    } catch { toast.error('Lỗi cập nhật') }
+    } catch(e) { toast.error(errMsg(e)) }
   }
 
   /* ── computed ───────────────────────────────────────────── */

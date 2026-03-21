@@ -1,6 +1,6 @@
 import { useState, useEffect, useCallback, useMemo } from 'react'
 import toast from 'react-hot-toast'
-import { phieuCanApi, hoChuaApi } from '../api'
+import { phieuCanApi, hoChuaApi, errMsg } from '../api'
 import { T, Btn, Toolbar, Sep, DT, Modal, Grid, Fi, Fta, Chip, fmt, fmtDT, InfoRow } from '../components/ui'
 
 export default function PhieuCanPage() {
@@ -28,7 +28,7 @@ export default function PhieuCanPage() {
   const load = useCallback(async () => {
     setLoading(true)
     try { const {data} = await phieuCanApi.list(); setList(data) }
-    catch { toast.error('Lỗi tải phiếu cân') } finally { setLoading(false) }
+    catch(e) { toast.error(errMsg(e)) } finally { setLoading(false) }
   }, [])
 
   const loadHo = useCallback(async () => {
@@ -47,7 +47,7 @@ export default function PhieuCanPage() {
       const { data } = await phieuCanApi.syncApi()
       toast.success(`Đồng bộ thành công: +${data.length} phiếu mới`)
       load()
-    } catch (e) { toast.error(e.response?.data?.detail || 'Lỗi kết nối API cân xe') }
+    } catch (e) { toast.error(errMsg(e)) }
     finally { setSyncing(false) }
   }
 
@@ -58,7 +58,7 @@ export default function PhieuCanPage() {
       await hoChuaApi.scan(hoId, pc.ma_phieu)
       toast.success(`Đã gán ${pc.ma_phieu} → ${hoList.find(h=>h.id===+hoId)?.ma_ho}`)
       load(); loadHo()
-    } catch (e) { toast.error(e.response?.data?.detail || 'Lỗi gán hồ') }
+    } catch (e) { toast.error(errMsg(e)) }
     finally { setAssigning(null) }
   }
 
@@ -73,7 +73,7 @@ export default function PhieuCanPage() {
         : 'Đã hủy gán hồ'
       )
       setDoiHoModal(false); setSel(null); load(); loadHo()
-    } catch (e) { toast.error(e.response?.data?.detail || 'Lỗi đổi hồ') }
+    } catch (e) { toast.error(errMsg(e)) }
     finally { setDoiHoSaving(false) }
   }
 
@@ -83,7 +83,7 @@ export default function PhieuCanPage() {
     try {
       await phieuCanApi.create({ ...form, trong_luong:+form.trong_luong, ham_luong:+form.ham_luong||0 })
       toast.success('Đã tạo phiếu cân thủ công'); setModal(false); load()
-    } catch (e) { toast.error(e.response?.data?.detail || 'Lỗi') } finally { setSaving(false) }
+    } catch (e) { toast.error(errMsg(e)) } finally { setSaving(false) }
   }
 
   // Tất cả hồ để đổi hồ (không chỉ hồ tiếp nhận)

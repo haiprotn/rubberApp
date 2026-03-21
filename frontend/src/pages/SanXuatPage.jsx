@@ -1,6 +1,6 @@
 import { useState, useEffect, useCallback } from 'react'
 import toast from 'react-hot-toast'
-import { hoChuaApi, thungSayApi, loSanXuatApi, phieuCanApi, sanPhamApi, baoCaoApi } from '../api'
+import { hoChuaApi, thungSayApi, loSanXuatApi, phieuCanApi, sanPhamApi, baoCaoApi, errMsg } from '../api'
 import { T,Btn,Toolbar,Sep,DT,Modal,Grid,Fi,Fs,Fta,Tabs,Chip,fmt,fmtDate,fmtDT,InfoRow,d } from '../components/ui'
 import { useVuSanXuatStore, getQuyTrinhLabel } from '../store/vuSanXuat'
 
@@ -58,7 +58,7 @@ function HoTab() {
   const load = useCallback(async()=>{
     setLoading(true)
     try{ const {data}=await hoChuaApi.list(); setList(data) }
-    catch{ toast.error('Lỗi tải hồ chứa') } finally{ setLoading(false) }
+    catch(e){ toast.error(errMsg(e)) } finally{ setLoading(false) }
   },[])
 
   const loadPhieus = useCallback(()=>{
@@ -119,7 +119,7 @@ function HoTab() {
         setSel(null)
       }
       setModal(null); load()
-    } catch(e){ toast.error(e.response?.data?.detail||'Lỗi') } finally{ setSaving(false) }
+    } catch(e){ toast.error(errMsg(e)) } finally{ setSaving(false) }
   }
 
   const deleteHo = async () => {
@@ -128,7 +128,7 @@ function HoTab() {
     try {
       await hoChuaApi.remove(sel.id)
       toast.success('Đã xóa hồ'); setSel(null); load()
-    } catch(e){ toast.error(e.response?.data?.detail||'Lỗi') } finally{ setDeleting(false) }
+    } catch(e){ toast.error(errMsg(e)) } finally{ setDeleting(false) }
   }
 
   const previewMaHo = form.ho_so && form.ngay
@@ -137,7 +137,7 @@ function HoTab() {
 
   const setStatus = async (ho, tt) => {
     try { await hoChuaApi.setStatus(ho.id, tt); toast.success('Đã cập nhật'); load() }
-    catch { toast.error('Lỗi') }
+    catch(e) { toast.error(errMsg(e)) }
   }
 
   const assignPhieu = async (pc) => {
@@ -147,7 +147,7 @@ function HoTab() {
       loadPhieus()
       load()
       setSel(updatedHo)
-    } catch(e){ toast.error(e.response?.data?.detail||'Lỗi') }
+    } catch(e){ toast.error(errMsg(e)) }
   }
 
   const cols = [
@@ -460,7 +460,7 @@ function ThungTab() {
   const load = useCallback(async()=>{
     setLoading(true)
     try{ const {data}=await thungSayApi.list(); setList(data) }
-    catch{ toast.error('Lỗi') } finally{ setLoading(false) }
+    catch(e){ toast.error(errMsg(e)) } finally{ setLoading(false) }
   },[])
 
   useEffect(()=>{ load() },[load])
@@ -486,7 +486,7 @@ function ThungTab() {
         ghi_chu:form.ghi_chu,
       })
       toast.success('Đã tạo thùng sấy'); setModal(null); load()
-    } catch(e){ toast.error(e.response?.data?.detail||'Lỗi') } finally{ setSaving(false) }
+    } catch(e){ toast.error(errMsg(e)) } finally{ setSaving(false) }
   }
 
   const raLo = async () => {
@@ -499,7 +499,7 @@ function ThungTab() {
         lo_sx:form.lo_sx, so_lo:+form.so_lo,
       })
       toast.success('Đã ghi nhận ra lò'); setModal(null); load()
-    } catch(e){ toast.error(e.response?.data?.detail||'Lỗi') } finally{ setSaving(false) }
+    } catch(e){ toast.error(errMsg(e)) } finally{ setSaving(false) }
   }
 
   const cols = [
@@ -597,7 +597,7 @@ function LoKienTab() {
   const load = useCallback(async()=>{
     setLoading(true)
     try{ const {data}=await loSanXuatApi.list(); setList(data) }
-    catch{ toast.error('Lỗi') } finally{ setLoading(false) }
+    catch(e){ toast.error(errMsg(e)) } finally{ setLoading(false) }
   },[])
 
   useEffect(()=>{ load() },[load])
@@ -626,7 +626,7 @@ function LoKienTab() {
         quy_trinh: selectedQuyTrinh || null,
       })
       toast.success('Đã tạo lô thành phẩm'); setModal(false); load()
-    } catch(e){ toast.error(e.response?.data?.detail||'Lỗi') } finally{ setSaving(false) }
+    } catch(e){ toast.error(errMsg(e)) } finally{ setSaving(false) }
   }
 
   const cols = [
@@ -695,7 +695,7 @@ function BaoCaoTab() {
     try {
       const {data} = await baoCaoApi.sanXuat({tu_ngay:tu, den_ngay:den})
       setRows(data.rows||[])
-    } catch{ toast.error('Lỗi tải báo cáo') } finally{ setLoading(false) }
+    } catch(e){ toast.error(errMsg(e)) } finally{ setLoading(false) }
   }
 
   useEffect(()=>{ load() },[])

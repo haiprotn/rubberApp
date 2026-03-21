@@ -73,7 +73,7 @@ async def set_active_vu(vid: int, db: AsyncSession = Depends(get_db), _=Depends(
 async def delete_vu(vid: int, db: AsyncSession = Depends(get_db), _=Depends(require_roles("admin"))):
     r = await db.execute(select(VuSanXuat).where(VuSanXuat.id == vid))
     vu = r.scalar_one_or_none()
-    if not vu: raise HTTPException(404)
+    if not vu: raise HTTPException(404, "Không tìm thấy vụ sản xuất")
     await db.delete(vu)
     return {"message": "Đã xóa vụ sản xuất"}
 
@@ -209,7 +209,7 @@ async def create_qui_cach(body: QuiCachCreate, db: AsyncSession = Depends(get_db
 async def update_qui_cach(qid: int, body: QuiCachCreate, db: AsyncSession = Depends(get_db), _=Depends(require_roles("admin","ql_sx"))):
     r = await db.execute(select(QuiCach).where(QuiCach.id == qid))
     qc = r.scalar_one_or_none()
-    if not qc: raise HTTPException(404)
+    if not qc: raise HTTPException(404, "Không tìm thấy qui cách")
     for k, v in body.model_dump().items(): setattr(qc, k, v)
     return qc
 
@@ -217,7 +217,7 @@ async def update_qui_cach(qid: int, body: QuiCachCreate, db: AsyncSession = Depe
 async def delete_qui_cach(qid: int, db: AsyncSession = Depends(get_db), _=Depends(require_roles("admin","ql_sx"))):
     r = await db.execute(select(QuiCach).where(QuiCach.id == qid))
     qc = r.scalar_one_or_none()
-    if not qc: raise HTTPException(404)
+    if not qc: raise HTTPException(404, "Không tìm thấy qui cách")
     await db.delete(qc)
     return {"message": "Đã xóa"}
 
@@ -240,7 +240,7 @@ async def create_hoa_chat(body: HoaChatCreate, db: AsyncSession = Depends(get_db
 async def update_hoa_chat(hcid: int, body: HoaChatCreate, db: AsyncSession = Depends(get_db), _=Depends(require_roles("admin","ql_sx"))):
     r = await db.execute(select(HoaChat).where(HoaChat.id == hcid))
     hc = r.scalar_one_or_none()
-    if not hc: raise HTTPException(404)
+    if not hc: raise HTTPException(404, "Không tìm thấy hóa chất")
     for k, v in body.model_dump().items(): setattr(hc, k, v)
     return hc
 
@@ -248,7 +248,7 @@ async def update_hoa_chat(hcid: int, body: HoaChatCreate, db: AsyncSession = Dep
 async def delete_hoa_chat(hcid: int, db: AsyncSession = Depends(get_db), _=Depends(require_roles("admin","ql_sx"))):
     r = await db.execute(select(HoaChat).where(HoaChat.id == hcid))
     hc = r.scalar_one_or_none()
-    if not hc: raise HTTPException(404)
+    if not hc: raise HTTPException(404, "Không tìm thấy hóa chất")
     hc.is_active = False
     return {"message": "Đã ẩn hóa chất"}
 
@@ -271,7 +271,7 @@ async def create_kh(body: KhachHangCreate, db: AsyncSession = Depends(get_db), _
 async def update_kh(kid: int, body: KhachHangCreate, db: AsyncSession = Depends(get_db), _=Depends(require_roles("admin","kd"))):
     r = await db.execute(select(KhachHang).where(KhachHang.id == kid))
     kh = r.scalar_one_or_none()
-    if not kh: raise HTTPException(404)
+    if not kh: raise HTTPException(404, "Không tìm thấy khách hàng")
     for k, v in body.model_dump().items(): setattr(kh, k, v)
     return kh
 
@@ -279,7 +279,7 @@ async def update_kh(kid: int, body: KhachHangCreate, db: AsyncSession = Depends(
 async def delete_kh(kid: int, db: AsyncSession = Depends(get_db), _=Depends(require_roles("admin","kd"))):
     r = await db.execute(select(KhachHang).where(KhachHang.id == kid))
     kh = r.scalar_one_or_none()
-    if not kh: raise HTTPException(404)
+    if not kh: raise HTTPException(404, "Không tìm thấy khách hàng")
     kh.is_active = False
     return {"message": "Đã ẩn khách hàng"}
 
@@ -319,14 +319,14 @@ async def create_hd(body: HopDongCreate, db: AsyncSession = Depends(get_db), cu=
 async def get_hd(hid: int, db: AsyncSession = Depends(get_db), _=Depends(get_current_user)):
     r = await db.execute(select(HopDong).where(HopDong.id == hid))
     hd = r.scalar_one_or_none()
-    if not hd: raise HTTPException(404)
+    if not hd: raise HTTPException(404, "Không tìm thấy hợp đồng")
     return hd
 
 @hd_router.put("/{hid}", response_model=HopDongOut)
 async def update_hd(hid: int, body: HopDongUpdate, db: AsyncSession = Depends(get_db), _=Depends(require_roles("admin","kd","ql_sx"))):
     r = await db.execute(select(HopDong).where(HopDong.id == hid))
     hd = r.scalar_one_or_none()
-    if not hd: raise HTTPException(404)
+    if not hd: raise HTTPException(404, "Không tìm thấy hợp đồng")
     for k, v in body.model_dump(exclude_none=True).items(): setattr(hd, k, v)
     return hd
 
@@ -334,7 +334,7 @@ async def update_hd(hid: int, body: HopDongUpdate, db: AsyncSession = Depends(ge
 async def delete_hd(hid: int, db: AsyncSession = Depends(get_db), _=Depends(require_roles("admin","kd"))):
     r = await db.execute(select(HopDong).where(HopDong.id == hid))
     hd = r.scalar_one_or_none()
-    if not hd: raise HTTPException(404)
+    if not hd: raise HTTPException(404, "Không tìm thấy hợp đồng")
     await db.delete(hd); return {"message": "Đã xóa"}
 
 
@@ -365,7 +365,7 @@ async def create_lh(body: LichHangCreate, db: AsyncSession = Depends(get_db), _=
 async def update_lh(lid: int, body: LichHangUpdate, db: AsyncSession = Depends(get_db), _=Depends(require_roles("admin","kd","ql_sx"))):
     r = await db.execute(select(LichHang).where(LichHang.id == lid))
     lh = r.scalar_one_or_none()
-    if not lh: raise HTTPException(404)
+    if not lh: raise HTTPException(404, "Không tìm thấy lịch hàng")
     for k, v in body.model_dump(exclude_none=True).items(): setattr(lh, k, v)
     return lh
 
@@ -373,7 +373,7 @@ async def update_lh(lid: int, body: LichHangUpdate, db: AsyncSession = Depends(g
 async def delete_lh(lid: int, db: AsyncSession = Depends(get_db), _=Depends(require_roles("admin","kd"))):
     r = await db.execute(select(LichHang).where(LichHang.id == lid))
     lh = r.scalar_one_or_none()
-    if not lh: raise HTTPException(404)
+    if not lh: raise HTTPException(404, "Không tìm thấy lịch hàng")
     await db.delete(lh); return {"message": "Đã xóa"}
 
 
@@ -446,7 +446,7 @@ async def sync_from_api(db: AsyncSession = Depends(get_db), _=Depends(require_ro
 async def confirm_phieu_can(pid: int, db: AsyncSession = Depends(get_db), _=Depends(require_roles("admin","can","ql_sx"))):
     r = await db.execute(select(PhieuCan).where(PhieuCan.id == pid))
     pc = r.scalar_one_or_none()
-    if not pc: raise HTTPException(404)
+    if not pc: raise HTTPException(404, "Không tìm thấy phiếu cân")
     pc.trang_thai = TrangThaiPhieuCan.da_gan
     return pc
 
@@ -548,7 +548,7 @@ async def create_ho(body: HoChuaCreate, db: AsyncSession = Depends(get_db), cu=D
 async def update_ho(hid: int, body: HoChuaUpdate, db: AsyncSession = Depends(get_db), _=Depends(require_roles("admin","ql_sx"))):
     r = await db.execute(select(HoChua).options(selectinload(HoChua.phieu_can_list), selectinload(HoChua.hoa_chat_list)).where(HoChua.id == hid))
     ho = r.scalar_one_or_none()
-    if not ho: raise HTTPException(404)
+    if not ho: raise HTTPException(404, "Không tìm thấy hồ chứa")
     for k, v in body.model_dump(exclude_none=True).items(): setattr(ho, k, v)
     return ho
 
@@ -556,7 +556,7 @@ async def update_ho(hid: int, body: HoChuaUpdate, db: AsyncSession = Depends(get
 async def update_ho_status(hid: int, trang_thai: TrangThaiHo, db: AsyncSession = Depends(get_db), _=Depends(require_roles("admin","ql_sx"))):
     r = await db.execute(select(HoChua).options(selectinload(HoChua.phieu_can_list), selectinload(HoChua.hoa_chat_list)).where(HoChua.id == hid))
     ho = r.scalar_one_or_none()
-    if not ho: raise HTTPException(404)
+    if not ho: raise HTTPException(404, "Không tìm thấy hồ chứa")
     ho.trang_thai = trang_thai
     return ho
 
@@ -572,7 +572,7 @@ async def scan_phieu_can(hid: int, body: ScanRequest, db: AsyncSession = Depends
     if not pc:
         raise HTTPException(404, f"Không tìm thấy phiếu cân: {body.ma_phieu}")
     if pc.ho_id and pc.ho_id != hid:
-        raise HTTPException(400, "Phiếu cân đã được gán cho hồ khác")
+        raise HTTPException(400, "Phiếu cân này đã được gán cho hồ khác. Dùng chức năng 'Đổi hồ' trên trang Phiếu cân để chuyển.")
 
     pc.ho_id = hid
     pc.trang_thai = TrangThaiPhieuCan.da_gan
@@ -584,7 +584,7 @@ async def scan_phieu_can(hid: int, body: ScanRequest, db: AsyncSession = Depends
 async def delete_ho(hid: int, db: AsyncSession = Depends(get_db), _=Depends(require_roles("admin","ql_sx"))):
     r = await db.execute(select(HoChua).where(HoChua.id == hid))
     ho = r.scalar_one_or_none()
-    if not ho: raise HTTPException(404)
+    if not ho: raise HTTPException(404, "Không tìm thấy hồ chứa")
     await db.delete(ho)
     return {"message": "Đã xóa hồ"}
 
@@ -593,7 +593,7 @@ async def update_ho_hoa_chat(hid: int, body: List[HoHoaChatIn], db: AsyncSession
     """Thay toàn bộ danh sách hóa chất của hồ"""
     r = await db.execute(select(HoChua).options(selectinload(HoChua.phieu_can_list), selectinload(HoChua.hoa_chat_list)).where(HoChua.id == hid))
     ho = r.scalar_one_or_none()
-    if not ho: raise HTTPException(404)
+    if not ho: raise HTTPException(404, "Không tìm thấy hồ chứa")
 
     await db.execute(delete(HoHoaChat).where(HoHoaChat.ho_id == hid))
     for hc_in in body:
@@ -651,7 +651,7 @@ async def create_thung(body: ThungSayCreate, db: AsyncSession = Depends(get_db),
 async def ra_lo(tid: int, body: RaLoRequest, db: AsyncSession = Depends(get_db), _=Depends(require_roles("admin","ql_sx"))):
     r = await db.execute(select(ThungSay).options(selectinload(ThungSay.thung_ho_list)).where(ThungSay.id == tid))
     thung = r.scalar_one_or_none()
-    if not thung: raise HTTPException(404)
+    if not thung: raise HTTPException(404, "Không tìm thấy thùng sấy")
     thung.thoi_gian_ra_lo = body.thoi_gian_ra_lo
     thung.nhi_do = body.nhi_do
     thung.san_pham_ten = body.san_pham_ten

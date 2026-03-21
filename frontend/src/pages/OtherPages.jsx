@@ -10,6 +10,7 @@ import {
   usersApi,
   baoCaoApi,
   vuSanXuatApi,
+  errMsg,
 } from '../api'
 import { T,Btn,Toolbar,Sep,DT,Modal,Grid,Fi,Fs,Fta,fmt,fmtDate,Tabs } from '../components/ui'
 import { useVuSanXuatStore } from '../store/vuSanXuat'
@@ -30,7 +31,7 @@ export function KhoPage() {
   const load = useCallback(async()=>{
     setLoading(true)
     try { const {data}=await khoApi.list({loai:loaiFilter||undefined}); setList(data) }
-    catch{ toast.error('Lỗi') } finally{ setLoading(false) }
+    catch(e){ toast.error(errMsg(e)) } finally{ setLoading(false) }
   },[loaiFilter])
 
   useEffect(()=>{ load() },[load])
@@ -42,7 +43,7 @@ export function KhoPage() {
     try{
       await khoApi.create({...form, sl_kg:+form.sl_kg, ngay:form.ngay||new Date().toISOString()})
       toast.success('Đã tạo phiếu kho'); setModal(false); load()
-    } catch(e){ toast.error(e.response?.data?.detail||'Lỗi') } finally{ setSaving(false) }
+    } catch(e){ toast.error(errMsg(e)) } finally{ setSaving(false) }
   }
 
   const cols = [
@@ -118,14 +119,14 @@ function ListPage({title,api,cols,renderForm,emptyForm,w=480}) {
       if (editId) { await api.update(editId, form); toast.success('Đã cập nhật') }
       else        { await api.create(form);          toast.success('Đã thêm')     }
       setModal(false); load()
-    } catch(e){ toast.error(e.response?.data?.detail||'Lỗi') } finally{ setSaving(false) }
+    } catch(e){ toast.error(errMsg(e)) } finally{ setSaving(false) }
   }
 
   const remove = async (row) => {
     if (!window.confirm(`Xóa "${row.ten||row.ma||row.id}"?`)) return
     setDeleting(row.id)
     try { await api.remove(row.id); toast.success('Đã xóa'); load() }
-    catch(e){ toast.error(e.response?.data?.detail||'Lỗi') } finally{ setDeleting(null) }
+    catch(e){ toast.error(errMsg(e)) } finally{ setDeleting(null) }
   }
 
   const actionCols = [
@@ -223,13 +224,13 @@ function UsersTab() {
   const [form,setForm]   = useState({})
   const [saving,setSaving] = useState(false)
   const f=(k,v)=>setForm(p=>({...p,[k]:v}))
-  const load=useCallback(async()=>{ setLoading(true); try{ const{data}=await usersApi.list(); setList(data) } catch(e){ toast.error(e.response?.data?.detail||'Cần quyền admin') } finally{ setLoading(false) } },[])
+  const load=useCallback(async()=>{ setLoading(true); try{ const{data}=await usersApi.list(); setList(data) } catch(e){ toast.error(errMsg(e)) } finally{ setLoading(false) } },[])
   useEffect(()=>{ load() },[load])
   const save=async()=>{
     if(!form.ho_ten||!form.username||!form.password) return toast.error('Điền đầy đủ thông tin')
     setSaving(true)
     try{ await usersApi.create(form); toast.success('Đã tạo tài khoản'); setModal(false); load() }
-    catch(e){ toast.error(e.response?.data?.detail||'Lỗi') } finally{ setSaving(false) }
+    catch(e){ toast.error(errMsg(e)) } finally{ setSaving(false) }
   }
   const toggleActive=async(u)=>{
     try{ await usersApi.update(u.id,{is_active:!u.is_active}); load() } catch{}
@@ -277,7 +278,7 @@ function SettingsTab({keys}) {
     try{
       for(const k of keys){ await settingsApi.upsert(k,{key:k,value:settings[k]}) }
       toast.success('Đã lưu cài đặt')
-    } catch{ toast.error('Lỗi lưu') } finally{ setSaving(false) }
+    } catch(e){ toast.error(errMsg(e)) } finally{ setSaving(false) }
   }
   return (
     <div style={{padding:20,overflowY:'auto',height:'100%'}}>
@@ -309,7 +310,7 @@ function VuSanXuatTab() {
   const load = useCallback(async () => {
     setLoading(true)
     try { const {data} = await vuSanXuatApi.list(); setList(data) }
-    catch { toast.error('Lỗi tải vụ sản xuất') } finally { setLoading(false) }
+    catch(e) { toast.error(errMsg(e)) } finally { setLoading(false) }
   }, [])
 
   useEffect(() => { load() }, [load])
@@ -326,7 +327,7 @@ function VuSanXuatTab() {
         toast.success('Đã cập nhật vụ sản xuất')
       }
       setModal(null); load()
-    } catch(e) { toast.error(e.response?.data?.detail||'Lỗi') } finally { setSaving(false) }
+    } catch(e) { toast.error(errMsg(e)) } finally { setSaving(false) }
   }
 
   const setActive = async (vu) => {
@@ -335,13 +336,13 @@ function VuSanXuatTab() {
       toast.success(`Đã đặt "${vu.ten_vu}" làm vụ đang hoạt động`)
       setActiveSeason(data)
       load()
-    } catch(e) { toast.error(e.response?.data?.detail||'Lỗi') }
+    } catch(e) { toast.error(errMsg(e)) }
   }
 
   const remove = async (vu) => {
     if (!window.confirm(`Xóa vụ "${vu.ten_vu}"?`)) return
     try { await vuSanXuatApi.remove(vu.id); toast.success('Đã xóa'); load() }
-    catch(e) { toast.error(e.response?.data?.detail||'Không thể xóa') }
+    catch(e) { toast.error(errMsg(e)) }
   }
 
   const cols = [
@@ -450,7 +451,7 @@ function ReportTemplateTab() {
         await settingsApi.upsert(key, { key, value: vals[key] || '' })
       }
       toast.success('Đã lưu mẫu báo cáo')
-    } catch { toast.error('Lỗi lưu') } finally { setSaving(false) }
+    } catch(e) { toast.error(errMsg(e)) } finally { setSaving(false) }
   }
   return (
     <div style={{padding:20,overflowY:'auto',height:'100%'}}>
@@ -499,7 +500,7 @@ function CostSettingsTab() {
         await settingsApi.upsert(key, { key, value: vals[key] || '0' })
       }
       toast.success('Đã lưu cài đặt chi phí')
-    } catch { toast.error('Lỗi lưu') } finally { setSaving(false) }
+    } catch(e) { toast.error(errMsg(e)) } finally { setSaving(false) }
   }
   return (
     <div style={{flex:1,overflow:'auto',padding:16}}>
@@ -607,7 +608,7 @@ function SanXuatTab() {
   const load = useCallback(async()=>{
     setLoading(true)
     try{ const{data:d}=await baoCaoApi.sanXuat({tu_ngay:tu,den_ngay:den}); setData(d) }
-    catch{ toast.error('Lỗi tải báo cáo') } finally{ setLoading(false) }
+    catch(e){ toast.error(errMsg(e)) } finally{ setLoading(false) }
   },[tu,den])
   useEffect(()=>{ load() },[load])
   return (
@@ -642,7 +643,7 @@ function NguyenLieuTab() {
   const load = useCallback(async()=>{
     setLoading(true)
     try{ const{data:d}=await baoCaoApi.nguyenLieu({tu_ngay:tu,den_ngay:den}); setData(d) }
-    catch{ toast.error('Lỗi tải báo cáo') } finally{ setLoading(false) }
+    catch(e){ toast.error(errMsg(e)) } finally{ setLoading(false) }
   },[tu,den])
   useEffect(()=>{ load() },[load])
   return (
@@ -677,7 +678,7 @@ function KhoTab() {
   const load = useCallback(async()=>{
     setLoading(true)
     try{ const{data:d}=await baoCaoApi.kho({tu_ngay:tu,den_ngay:den}); setData(d) }
-    catch{ toast.error('Lỗi tải báo cáo') } finally{ setLoading(false) }
+    catch(e){ toast.error(errMsg(e)) } finally{ setLoading(false) }
   },[tu,den])
   useEffect(()=>{ load() },[load])
   return (
@@ -719,7 +720,7 @@ function HopDongTab() {
   const load = useCallback(async()=>{
     setLoading(true)
     try{ const{data:d}=await baoCaoApi.hopDong({tu_ngay:tu,den_ngay:den}); setData(d) }
-    catch{ toast.error('Lỗi tải báo cáo') } finally{ setLoading(false) }
+    catch(e){ toast.error(errMsg(e)) } finally{ setLoading(false) }
   },[tu,den])
   useEffect(()=>{ load() },[load])
   const fmtUSD = n => n?.toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2})||'0.00'
@@ -769,7 +770,7 @@ function ChiPhiTab() {
   const load = useCallback(async()=>{
     setLoading(true)
     try{ const{data:d}=await baoCaoApi.chiPhi({tu_ngay:tu,den_ngay:den}); setData(d) }
-    catch{ toast.error('Lỗi tải báo cáo chi phí') } finally{ setLoading(false) }
+    catch(e){ toast.error(errMsg(e)) } finally{ setLoading(false) }
   },[tu,den])
   useEffect(()=>{ load() },[load])
 

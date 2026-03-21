@@ -1,6 +1,6 @@
 import { useState, useEffect, useCallback } from 'react'
 import toast from 'react-hot-toast'
-import { hopDongApi, sanPhamApi, quiCachApi, khachHangApi } from '../api'
+import { hopDongApi, sanPhamApi, quiCachApi, khachHangApi, errMsg } from '../api'
 import { T, Btn, Toolbar, Sep, DT, Modal, Grid, Fi, Fs, Fta, Chip, fmt, fmtUSD, fmtDate, d } from '../components/ui'
 
 const LOAI_HD = [
@@ -34,7 +34,7 @@ export default function HopDongPage() {
     try {
       const { data } = await hopDongApi.list({ loai, search: search||undefined })
       setList(data)
-    } catch { toast.error('Lỗi tải dữ liệu') } finally { setLoading(false) }
+    } catch(e) { toast.error(errMsg(e)) } finally { setLoading(false) }
   }, [loai, search])
 
   useEffect(() => { loadList() }, [loadList])
@@ -69,13 +69,13 @@ export default function HopDongPage() {
       else await hopDongApi.update(sel.id, payload)
       toast.success(isNew ? 'Đã thêm hợp đồng' : 'Đã cập nhật')
       setModal(false); setSel(null); loadList()
-    } catch (e) { toast.error(e.response?.data?.detail || 'Lỗi lưu dữ liệu') } finally { setSaving(false) }
+    } catch (e) { toast.error(errMsg(e)) } finally { setSaving(false) }
   }
 
   const del = async () => {
     if (!sel || !window.confirm(`Xóa HĐ ${sel.so_hd}?`)) return
     try { await hopDongApi.remove(sel.id); toast.success('Đã xóa'); setSel(null); loadList() }
-    catch { toast.error('Lỗi xóa') }
+    catch(e) { toast.error(errMsg(e)) }
   }
 
   const isXK = ['XK','NK'].includes(loai)
