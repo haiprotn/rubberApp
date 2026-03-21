@@ -1,0 +1,48 @@
+Triển khai trên máy từ GitHub
+Yêu cầu trước
+Cần cài đặt 2 phần mềm:
+
+Git — git-scm.com
+Docker Desktop — docker.com/products/docker-desktop (bật WSL2 khi cài)
+Bước 1 — Clone từ GitHub
+Mở Command Prompt hoặc PowerShell, chạy:
+
+
+cd C:\
+git clone https://github.com/haiprotn/rubberApp.git
+cd rubberApp
+Bước 2 — Tạo file cấu hình .env
+
+copy .env.example .env
+File .env dùng mặc định là được, không cần chỉnh gì để chạy thử.
+
+Bước 3 — Khởi động ứng dụng
+
+docker compose up -d --build
+Lần đầu mất 5–10 phút để build. Chờ đến khi xong.
+
+Bước 4 — Mở trình duyệt
+
+http://localhost
+Tài khoản đăng nhập mặc định:
+
+Username	Password	Vai trò
+admin	admin@2026	Quản trị viên
+qlsx	qlsx@2026	QL Sản Xuất
+kinhdoanh	kd@2026	Kinh Doanh
+Các lệnh thường dùng
+
+# Dừng ứng dụng
+docker compose down
+
+# Khởi động lại (không build lại)
+docker compose up -d
+
+# Xem log lỗi
+docker compose logs -f backend
+
+# Cập nhật code mới từ GitHub
+git pull
+docker compose up -d --build
+Lưu ý quan trọng
+Sau khi clone và chạy lần đầu, vào Cài đặt → Vụ sản xuất để tạo vụ và đặt Active trước khi nhập liệu sản xuất.
