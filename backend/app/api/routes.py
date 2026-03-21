@@ -450,6 +450,28 @@ async def confirm_phieu_can(pid: int, db: AsyncSession = Depends(get_db), _=Depe
     pc.trang_thai = TrangThaiPhieuCan.da_gan
     return pc
 
+@can_router.patch("/{pid}/doi-ho", response_model=PhieuCanOut)
+async def doi_ho_phieu_can(
+    pid: int,
+    ho_id: Optional[int] = None,   # None = hủy gán
+    db: AsyncSession = Depends(get_db),
+    _=Depends(require_roles("admin","can","ql_sx")),
+):
+    """Đổi hoặc hủy gán hồ cho phiếu cân"""
+    r = await db.execute(select(PhieuCan).where(PhieuCan.id == pid))
+    pc = r.scalar_one_or_none()
+    if not pc: raise HTTPException(404, "Không tìm thấy phiếu cân")
+
+    # Nếu có ho_id mới, kiểm tra hồ tồn tại
+    if ho_id is not None:
+        rh = await db.execute(select(HoChua).where(HoChua.id == ho_id))
+        if not rh.scalar_one_or_none():
+            raise HTTPException(404, "Không tìm thấy hồ")
+
+    pc.ho_id = ho_id
+    pc.trang_thai = TrangThaiPhieuCan.da_gan if ho_id else TrangThaiPhieuCan.cho_duyet
+    return pc
+
 
 # ════════════════════════════════════════════════════════
 # SẢN XUẤT — HỒ CHỨA

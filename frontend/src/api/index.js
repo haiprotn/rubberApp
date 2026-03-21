@@ -80,10 +80,11 @@ export const lichHangApi = {
 
 // ── Phiếu cân ────────────────────────────────────────────
 export const phieuCanApi = {
-  list:    (p)  => api.get('/phieu-can', { params: p }),
-  create:  (d)  => api.post('/phieu-can', d),
-  syncApi: ()   => api.post('/phieu-can/sync-api'),
-  confirm: (id) => api.patch(`/phieu-can/${id}/confirm`),
+  list:    (p)      => api.get('/phieu-can', { params: p }),
+  create:  (d)      => api.post('/phieu-can', d),
+  syncApi: ()       => api.post('/phieu-can/sync-api'),
+  confirm: (id)     => api.patch(`/phieu-can/${id}/confirm`),
+  doiHo:  (id, hoId) => api.patch(`/phieu-can/${id}/doi-ho`, null, { params: { ho_id: hoId ?? '' } }),
 }
 
 // ── Sản xuất ─────────────────────────────────────────────
