@@ -72,7 +72,7 @@ function HoTab() {
   },[loadPhieus])
 
   const openNew = () => {
-    setForm({ ho_so:'', ngay:new Date().toISOString().slice(0,10), ca:'Ca 1', san_pham_du_kien:'SVR 3L',
+    setForm({ ho_so:'', ngay:new Date().toISOString().slice(0,10), ca:'Ca 1', san_pham_du_kien:'',
       ds_muong:[], phieu_can_ids:[], hoa_chat_list:[],
       ham_luong_do:'', ph_do:'', ghi_chu:'' })
     setModal('create')
@@ -142,11 +142,11 @@ function HoTab() {
 
   const assignPhieu = async (pc) => {
     try {
-      await hoChuaApi.scan(sel.id, pc.ma_phieu)
+      const { data: updatedHo } = await hoChuaApi.scan(sel.id, pc.ma_phieu)
       toast.success(`Đã gán ${pc.ma_phieu} → ${sel.ma_ho}`)
-      loadPhieus(); load()
-      // refresh sel
-      setSel(prev => ({...prev, phieu_can_list:[...(prev.phieu_can_list||[]),pc]}))
+      loadPhieus()
+      load()
+      setSel(updatedHo)
     } catch(e){ toast.error(e.response?.data?.detail||'Lỗi') }
   }
 
@@ -471,6 +471,8 @@ function ThungTab() {
 
   const save = async () => {
     if (!selectedQuyTrinh) return toast.error('Chưa chọn quy trình sản xuất')
+    if (!form.san_pham_ten) return toast.error('Chọn loại sản phẩm')
+    if (!(form.ho_list||[]).some(h=>h.ho_id)) return toast.error('Phải chọn ít nhất 1 hồ')
     setSaving(true)
     try {
       await thungSayApi.create({
@@ -502,7 +504,7 @@ function ThungTab() {
 
   const cols = [
     { k:'ma_thung', label:'Mã thùng', min:80, bold:true, fg:_=>T.navy700 },
-    { k:'_ho', label:'Hồ trong thùng', min:130, render:r=>(r.thung_ho_list||[]).map(h=>h.ho_id).join(', ') },
+    { k:'_ho', label:'Hồ trong thùng', min:130, render:r=>(r.thung_ho_list||[]).map(h=>{ const ho=hoList.find(hh=>hh.id===h.ho_id); return ho?ho.ma_ho:`#${h.ho_id}` }).join(', ') },
     { k:'_muong', label:'Từ mương', min:100, render:r=>(r.ma_muong||[]).join(', ') },
     { k:'san_pham_ten', label:'Sản phẩm', min:90 },
     { k:'so_lo', label:'Số lô', min:60, r:true },
@@ -517,7 +519,7 @@ function ThungTab() {
     <div style={{display:'flex',flexDirection:'column',height:'100%'}}>
       <Toolbar>
         <Btn c="＋ Tạo thùng sấy" v="success" onClick={()=>{
-          setForm({san_pham_ten:'SVR 3L',ma_muong:[],ca_sx:'Ca 1',so_nguoi:8,
+          setForm({san_pham_ten:'',ma_muong:[],ca_sx:'Ca 1',so_nguoi:8,
             vat_tu_phu:[],ho_list:[{ho_id:'',so_hoc:''}],ghi_chu:''})
           setModal('thung')
         }}/>
@@ -607,15 +609,16 @@ function LoKienTab() {
   const save = async () => {
     if (!form.san_pham_ten) return toast.error('Chọn sản phẩm')
     if (!selectedQuyTrinh) return toast.error('Chưa chọn quy trình sản xuất')
+    const kien_list = ['A','B'].map(ab=>({
+      kien_ab:ab,
+      thung_id:+form[`thung_${ab}`],
+      so_banh:+form[`banh_${ab}`]||36,
+      trong_luong_banh:+form[`tl_${ab}`]||33.33,
+      vat_tu_dong_goi:[],
+    })).filter(k=>k.thung_id)
+    if (kien_list.length === 0) return toast.error('Phải chọn thùng sấy cho ít nhất 1 kiện')
     setSaving(true)
     try {
-      const kien_list = ['A','B'].map(ab=>({
-        kien_ab:ab,
-        thung_id:+form[`thung_${ab}`],
-        so_banh:+form[`banh_${ab}`]||36,
-        trong_luong_banh:+form[`tl_${ab}`]||33.33,
-        vat_tu_dong_goi:[],
-      })).filter(k=>k.thung_id)
       await loSanXuatApi.create({
         san_pham_ten:form.san_pham_ten, kien_list,
         ngay_sx:new Date().toISOString(),

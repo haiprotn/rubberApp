@@ -470,6 +470,7 @@ async def doi_ho_phieu_can(
 
     pc.ho_id = ho_id
     pc.trang_thai = TrangThaiPhieuCan.da_gan if ho_id else TrangThaiPhieuCan.cho_duyet
+    await db.flush()
     return pc
 
 

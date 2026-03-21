@@ -84,7 +84,7 @@ export const phieuCanApi = {
   create:  (d)      => api.post('/phieu-can', d),
   syncApi: ()       => api.post('/phieu-can/sync-api'),
   confirm: (id)     => api.patch(`/phieu-can/${id}/confirm`),
-  doiHo:  (id, hoId) => api.patch(`/phieu-can/${id}/doi-ho`, null, { params: { ho_id: hoId ?? '' } }),
+  doiHo:  (id, hoId) => api.patch(`/phieu-can/${id}/doi-ho`, null, { params: hoId != null ? { ho_id: hoId } : {} }),
 }
 
 // ── Sản xuất ─────────────────────────────────────────────
