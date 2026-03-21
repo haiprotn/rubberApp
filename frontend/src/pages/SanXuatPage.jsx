@@ -1,6 +1,6 @@
 import { useState, useEffect, useCallback } from 'react'
 import toast from 'react-hot-toast'
-import { hoChuaApi, thungSayApi, loSanXuatApi, phieuCanApi, sanPhamApi, baoCaoApi, errMsg } from '../api'
+import { hoChuaApi, thungSayApi, loSanXuatApi, phieuCanApi, sanPhamApi, hoaChatApi, baoCaoApi, errMsg } from '../api'
 import { T,Btn,Toolbar,Sep,DT,Modal,Grid,Fi,Fs,Fta,Tabs,Chip,fmt,fmtDate,fmtDT,InfoRow,d } from '../components/ui'
 import { useVuSanXuatStore, getQuyTrinhLabel } from '../store/vuSanXuat'
 
@@ -50,7 +50,8 @@ function HoTab() {
   const [saving,setSaving]   = useState(false)
   const [deleting,setDeleting] = useState(false)
   const [phieus,setPhieus]   = useState([])
-  const [sanPhams,setSanPhams] = useState([])
+  const [sanPhams,setSanPhams]   = useState([])
+  const [hoaChats,setHoaChats]   = useState([])
   const [detailTab,setDetailTab] = useState('xe')
   const { activeSeason, selectedQuyTrinh } = useVuSanXuatStore()
   const f = (k,v)=>setForm(p=>({...p,[k]:v}))
@@ -69,11 +70,15 @@ function HoTab() {
   useEffect(()=>{
     loadPhieus()
     sanPhamApi.list().then(r=>setSanPhams(r.data)).catch(()=>{})
+    hoaChatApi.list().then(r=>setHoaChats(r.data.filter(hc=>hc.is_active))).catch(()=>{})
   },[loadPhieus])
 
   const openNew = () => {
+    const thuongDung = hoaChats
+      .filter(hc => hc.thuong_su_dung)
+      .map(hc => ({ ten_hc: hc.ten, ham_luong: '', so_luong: '', don_vi: hc.don_vi || 'lít' }))
     setForm({ ho_so:'', ngay:new Date().toISOString().slice(0,10), ca:'Ca 1', san_pham_du_kien:'',
-      ds_muong:[], phieu_can_ids:[], hoa_chat_list:[],
+      ds_muong:[], phieu_can_ids:[], hoa_chat_list: thuongDung,
       ham_luong_do:'', ph_do:'', ghi_chu:'' })
     setModal('create')
   }
@@ -452,8 +457,9 @@ function ThungTab() {
   const [modal,setModal] = useState(null)
   const [form,setForm]   = useState({})
   const [saving,setSaving] = useState(false)
-  const [hoList,setHoList] = useState([])
+  const [hoList,setHoList]     = useState([])
   const [sanPhams,setSanPhams] = useState([])
+  const [hoaChats,setHoaChats] = useState([])
   const { activeSeason, selectedQuyTrinh } = useVuSanXuatStore()
   const f = (k,v)=>setForm(p=>({...p,[k]:v}))
 
@@ -467,6 +473,7 @@ function ThungTab() {
   useEffect(()=>{
     hoChuaApi.list().then(r=>setHoList(r.data)).catch(()=>{})
     sanPhamApi.list().then(r=>setSanPhams(r.data)).catch(()=>{})
+    hoaChatApi.list().then(r=>setHoaChats(r.data.filter(hc=>hc.is_active))).catch(()=>{})
   },[])
 
   const save = async () => {
@@ -476,27 +483,39 @@ function ThungTab() {
     setSaving(true)
     try {
       await thungSayApi.create({
-        san_pham_ten:form.san_pham_ten, ma_muong:form.ma_muong||[],
-        thoi_gian_vao:form.thoi_gian_vao||new Date().toISOString(),
-        ca_sx:form.ca_sx, so_nguoi:+form.so_nguoi||0,
-        vat_tu_phu:form.vat_tu_phu||[],
-        ho_list:(form.ho_list||[]).filter(h=>h.ho_id),
+        thung_so: form.thung_so ? +form.thung_so : null,
+        san_pham_ten: form.san_pham_ten,
+        ma_muong: form.ma_muong||[],
+        thoi_gian_can: form.thoi_gian_can||null,
+        thoi_gian_vao: form.thoi_gian_vao||null,
+        thoi_gian_ra_lo: form.thoi_gian_ra_lo||null,
+        nhi_do:   form.nhi_do   ? +form.nhi_do   : null,
+        nhi_do_2: form.nhi_do_2 ? +form.nhi_do_2 : null,
+        nhi_do_3: form.nhi_do_3 ? +form.nhi_do_3 : null,
+        so_lo:  form.so_lo  ? +form.so_lo  : null,
+        lo_sx:  form.lo_sx  || null,
+        ca_sx: form.ca_sx, so_nguoi: +form.so_nguoi||0,
+        vat_tu_phu: form.vat_tu_phu||[],
+        ho_list: (form.ho_list||[]).filter(h=>h.ho_id),
         vu_san_xuat_id: activeSeason?.id || null,
         quy_trinh: selectedQuyTrinh || null,
-        ghi_chu:form.ghi_chu,
+        ghi_chu: form.ghi_chu,
       })
       toast.success('Đã tạo thùng sấy'); setModal(null); load()
     } catch(e){ toast.error(errMsg(e)) } finally{ setSaving(false) }
   }
 
   const raLo = async () => {
-    if (!form.nhi_do||!form.san_pham_ten||!form.lo_sx||!form.so_lo) return toast.error('Điền đầy đủ thông tin ra lò')
+    if (!form.san_pham_ten||!form.lo_sx||!form.so_lo) return toast.error('Điền đầy đủ: Sản phẩm, Lô SX, Số lô')
     setSaving(true)
     try {
       await thungSayApi.raLo(sel.id,{
-        thoi_gian_ra_lo:form.thoi_gian_ra_lo||new Date().toISOString(),
-        nhi_do:+form.nhi_do, san_pham_ten:form.san_pham_ten,
-        lo_sx:form.lo_sx, so_lo:+form.so_lo,
+        thoi_gian_ra_lo: form.thoi_gian_ra_lo||new Date().toISOString(),
+        nhi_do:   form.nhi_do   ? +form.nhi_do   : null,
+        nhi_do_2: form.nhi_do_2 ? +form.nhi_do_2 : null,
+        nhi_do_3: form.nhi_do_3 ? +form.nhi_do_3 : null,
+        san_pham_ten: form.san_pham_ten,
+        lo_sx: form.lo_sx, so_lo: +form.so_lo,
       })
       toast.success('Đã ghi nhận ra lò'); setModal(null); load()
     } catch(e){ toast.error(errMsg(e)) } finally{ setSaving(false) }
@@ -504,13 +523,15 @@ function ThungTab() {
 
   const cols = [
     { k:'ma_thung', label:'Mã thùng', min:80, bold:true, fg:_=>T.navy700 },
-    { k:'_ho', label:'Hồ trong thùng', min:130, render:r=>(r.thung_ho_list||[]).map(h=>{ const ho=hoList.find(hh=>hh.id===h.ho_id); return ho?ho.ma_ho:`#${h.ho_id}` }).join(', ') },
-    { k:'_muong', label:'Từ mương', min:100, render:r=>(r.ma_muong||[]).join(', ') },
+    { k:'thung_so', label:'Thùng số', min:65, r:true, render:r=>r.thung_so?<span style={{fontWeight:700,color:T.teal600}}>T{r.thung_so}</span>:'—' },
+    { k:'_ho', label:'Hồ trong thùng', min:130, render:r=>(r.thung_ho_list||[]).map(h=>{ const ho=hoList.find(hh=>hh.id===h.ho_id); return ho?`${ho.ma_ho}${h.so_hoc?` (${h.so_hoc})`:''}` :`#${h.ho_id}` }).join(', ') },
     { k:'san_pham_ten', label:'Sản phẩm', min:90 },
     { k:'so_lo', label:'Số lô', min:60, r:true },
     { k:'lo_sx', label:'Lô SX', min:80 },
+    { k:'thoi_gian_can', label:'Thời gian cán', min:120, render:r=>r.thoi_gian_can?fmtDT(r.thoi_gian_can):'—', fg:r=>r.thoi_gian_can?T.navy700:T.gray300 },
+    { k:'thoi_gian_vao', label:'Vào lò', min:120, render:r=>r.thoi_gian_vao?fmtDT(r.thoi_gian_vao):'—' },
     { k:'thoi_gian_ra_lo', label:'Ra lò', min:120, render:r=>r.thoi_gian_ra_lo?fmtDT(r.thoi_gian_ra_lo):'—', fg:r=>r.thoi_gian_ra_lo?T.teal600:T.gray300 },
-    { k:'nhi_do', label:'Nhiệt độ', r:true, min:80, render:r=>r.nhi_do?`${r.nhi_do}°C`:'—' },
+    { k:'_nhi_do', label:'Nhiệt độ 1/2/3', min:110, render:r=>[r.nhi_do,r.nhi_do_2,r.nhi_do_3].filter(v=>v!=null).map(v=>`${v}°`).join(' / ')||'—' },
     { k:'ca_sx', label:'Ca', min:60 },
     { k:'trang_thai', label:'TT', min:80, render:r=><Chip status={r.trang_thai}/> },
   ]
@@ -519,14 +540,24 @@ function ThungTab() {
     <div style={{display:'flex',flexDirection:'column',height:'100%'}}>
       <Toolbar>
         <Btn c="＋ Tạo thùng sấy" v="success" onClick={()=>{
-          setForm({san_pham_ten:'',ma_muong:[],ca_sx:'Ca 1',so_nguoi:8,
-            vat_tu_phu:[],ho_list:[{ho_id:'',so_hoc:''}],ghi_chu:''})
+          const thuongDung = hoaChats.filter(hc=>hc.thuong_su_dung).map(hc=>({ten_hc:hc.ten,so_luong:'',don_vi:hc.don_vi||'lít'}))
+          setForm({thung_so:'',san_pham_ten:'',ma_muong:[],ca_sx:'Ca 1',so_nguoi:8,
+            thoi_gian_can:'',thoi_gian_vao:new Date().toISOString().slice(0,16),
+            thoi_gian_ra_lo:'',nhi_do:'',nhi_do_2:'',nhi_do_3:'',
+            so_lo:'',lo_sx:'',
+            vat_tu_phu:thuongDung,ho_list:[{ho_id:'',so_hoc:''}],ghi_chu:''})
           setModal('thung')
         }}/>
         <Btn c="🏁 Ghi nhận ra lò" v="amber" disabled={!sel||sel.trang_thai==='ralo'}
           onClick={()=>{
-            setForm({nhi_do:'',san_pham_ten:sel.san_pham_ten||'',lo_sx:'',so_lo:'',
-              thoi_gian_ra_lo:new Date().toISOString().slice(0,16)})
+            setForm({
+              nhi_do: sel.nhi_do||'', nhi_do_2: sel.nhi_do_2||'', nhi_do_3: sel.nhi_do_3||'',
+              san_pham_ten: sel.san_pham_ten||'',
+              lo_sx: sel.lo_sx||'', so_lo: sel.so_lo||'',
+              thoi_gian_ra_lo: sel.thoi_gian_ra_lo
+                ? new Date(sel.thoi_gian_ra_lo).toISOString().slice(0,16)
+                : new Date().toISOString().slice(0,16),
+            })
             setModal('ralo')
           }}/>
         <Sep/>
@@ -539,12 +570,30 @@ function ThungTab() {
       <DT cols={cols} rows={list} selId={sel?.id} onSel={setSel} loading={loading}/>
 
       {/* Modal tạo thùng */}
-      <Modal title="🔥 Tạo thùng sấy" open={modal==='thung'} onClose={()=>setModal(null)} w={580} accent={T.amber600}>
+      <Modal title="🔥 Tạo thùng sấy" open={modal==='thung'} onClose={()=>setModal(null)} w={660} accent={T.amber600}>
         <Grid cols={3} gap={10}>
-          <Fs label="Sản phẩm" value={form.san_pham_ten} onChange={v=>f('san_pham_ten',v)} options={sanPhams.map(s=>s.ten)} req/>
+          <Fi label="Thùng số" type="number" value={form.thung_so} onChange={v=>f('thung_so',v)} placeholder="1, 2, 3..."/>
+          <Fs label="Sản phẩm" value={form.san_pham_ten} onChange={v=>f('san_pham_ten',v)} options={sanPhams.map(s=>s.ten)} req span={2}/>
+        </Grid>
+        <div style={{marginTop:8}}><Grid cols={3} gap={10}>
+          <Fi label="Thời gian cán" type="datetime-local" value={form.thoi_gian_can} onChange={v=>f('thoi_gian_can',v)}/>
+          <Fi label="Thời gian vào lò" type="datetime-local" value={form.thoi_gian_vao} onChange={v=>f('thoi_gian_vao',v)}/>
+          <Fi label="Thời gian ra lò" type="datetime-local" value={form.thoi_gian_ra_lo} onChange={v=>f('thoi_gian_ra_lo',v)}/>
+        </Grid></div>
+        <div style={{marginTop:8}}><Grid cols={3} gap={10}>
+          <Fi label="Nhiệt độ đầu đốt 1 (°C)" type="number" value={form.nhi_do}   onChange={v=>f('nhi_do',v)}   placeholder="°C"/>
+          <Fi label="Nhiệt độ đầu đốt 2 (°C)" type="number" value={form.nhi_do_2} onChange={v=>f('nhi_do_2',v)} placeholder="°C"/>
+          <Fi label="Nhiệt độ đầu đốt 3 (°C)" type="number" value={form.nhi_do_3} onChange={v=>f('nhi_do_3',v)} placeholder="°C"/>
+        </Grid></div>
+        <div style={{marginTop:8}}><Grid cols={3} gap={10}>
+          <Fi label="Số lô" type="number" value={form.so_lo} onChange={v=>f('so_lo',v)} placeholder="STT lô"/>
+          <Fi label="Lô SX (mã)" value={form.lo_sx} onChange={v=>f('lo_sx',v)} placeholder="VD: L2026-001" span={2}/>
+        </Grid></div>
+        <div style={{marginTop:8}}><Grid cols={2} gap={10}>
           <Fs label="Ca SX" value={form.ca_sx} onChange={v=>f('ca_sx',v)} options={CA_OPTIONS}/>
           <Fi label="Số nhân công" type="number" value={form.so_nguoi} onChange={v=>f('so_nguoi',v)}/>
-        </Grid>
+        </Grid></div>
+
         <div style={{marginTop:12,marginBottom:6,fontSize:12,fontWeight:700,color:T.amber600}}>🏊 Hồ trong thùng</div>
         {(form.ho_list||[]).map((h,i)=>(
           <div key={i} style={{display:'grid',gridTemplateColumns:'1fr 1fr 24px',gap:6,marginBottom:6,alignItems:'end'}}>
@@ -557,6 +606,26 @@ function ThungTab() {
           </div>
         ))}
         <Btn c="＋ Thêm hồ" v="flat" sz="sm" onClick={()=>f('ho_list',[...(form.ho_list||[]),{ho_id:'',so_hoc:''}])}/>
+
+        <div style={{marginTop:12,marginBottom:6,fontSize:12,fontWeight:700,color:T.navy700}}>🧪 Vật tư / Hóa chất
+          {hoaChats.filter(hc=>hc.thuong_su_dung).length>0 && (
+            <span style={{fontSize:10,fontWeight:400,color:T.gray500,marginLeft:6}}>(⭐ thường dùng đã tự điền)</span>
+          )}
+        </div>
+        {(form.vat_tu_phu||[]).map((v2,i)=>(
+          <div key={i} style={{display:'grid',gridTemplateColumns:'2fr 1fr 1fr 24px',gap:6,marginBottom:6,alignItems:'end'}}>
+            <Fs value={v2.ten_hc||''} onChange={val=>{const l=[...(form.vat_tu_phu||[])];l[i]={...l[i],ten_hc:val};f('vat_tu_phu',l)}}
+              options={hoaChats.map(hc=>({v:hc.ten,l:hc.ten}))} label={i===0?'Tên hóa chất':undefined}/>
+            <Fi type="number" value={v2.so_luong} onChange={val=>{const l=[...(form.vat_tu_phu||[])];l[i]={...l[i],so_luong:val};f('vat_tu_phu',l)}}
+              placeholder="Số lượng" label={i===0?'SL':undefined}/>
+            <Fs value={v2.don_vi||'lít'} onChange={val=>{const l=[...(form.vat_tu_phu||[])];l[i]={...l[i],don_vi:val};f('vat_tu_phu',l)}}
+              options={['lít','kg','g']} label={i===0?'ĐVT':undefined}/>
+            <button onClick={()=>f('vat_tu_phu',(form.vat_tu_phu||[]).filter((_,j)=>j!==i))}
+              style={{background:T.red100,border:'none',color:T.red500,borderRadius:3,cursor:'pointer',height:30,width:24,marginTop:i===0?18:0}}>✕</button>
+          </div>
+        ))}
+        <Btn c="＋ Thêm hóa chất" v="flat" sz="sm" onClick={()=>f('vat_tu_phu',[...(form.vat_tu_phu||[]),{ten_hc:'',so_luong:'',don_vi:'lít'}])}/>
+
         <Fta label="Ghi chú" value={form.ghi_chu} onChange={v=>f('ghi_chu',v)} rows={2}/>
         <div style={{display:'flex',justifyContent:'flex-end',gap:8,marginTop:16,paddingTop:12,borderTop:`1px solid ${T.gray200}`}}>
           <Btn c="Hủy" v="ghost" onClick={()=>setModal(null)}/>
@@ -565,10 +634,12 @@ function ThungTab() {
       </Modal>
 
       {/* Modal ra lò */}
-      <Modal title="🏁 Ghi nhận ra lò" open={modal==='ralo'} onClose={()=>setModal(null)} w={460} accent={T.teal600}>
+      <Modal title="🏁 Ghi nhận ra lò" open={modal==='ralo'} onClose={()=>setModal(null)} w={520} accent={T.teal600}>
         <Grid cols={2} gap={12}>
-          <Fi label="Thời gian ra lò" type="datetime-local" value={form.thoi_gian_ra_lo} onChange={v=>f('thoi_gian_ra_lo',v)} req/>
-          <Fi label="Nhiệt độ đầu đốt (°C)" type="number" req value={form.nhi_do} onChange={v=>f('nhi_do',v)}/>
+          <Fi label="Thời gian ra lò" type="datetime-local" value={form.thoi_gian_ra_lo} onChange={v=>f('thoi_gian_ra_lo',v)} req span={2}/>
+          <Fi label="Nhiệt độ đầu đốt 1 (°C)" type="number" value={form.nhi_do}   onChange={v=>f('nhi_do',v)}/>
+          <Fi label="Nhiệt độ đầu đốt 2 (°C)" type="number" value={form.nhi_do_2} onChange={v=>f('nhi_do_2',v)}/>
+          <Fi label="Nhiệt độ đầu đốt 3 (°C)" type="number" value={form.nhi_do_3} onChange={v=>f('nhi_do_3',v)}/>
           <Fs label="Loại sản phẩm" req value={form.san_pham_ten} onChange={v=>f('san_pham_ten',v)} options={sanPhams.map(s=>s.ten)}/>
           <Fi label="Lô SX (mã)" req value={form.lo_sx} onChange={v=>f('lo_sx',v)} placeholder="VD: L2026-001"/>
           <Fi label="Số lô (STT vụ)" type="number" req value={form.so_lo} onChange={v=>f('so_lo',v)}/>

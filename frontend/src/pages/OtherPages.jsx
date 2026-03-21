@@ -172,9 +172,34 @@ const QC_EMPTY = {ma:'',ten:'',loai:'xuat',mo_ta:''}
 const renderQcForm = (form,f) => <Grid cols={2} gap={12}><Fi label="Mã" req value={form.ma} onChange={v=>f('ma',v)}/><Fi label="Tên qui cách" req value={form.ten} onChange={v=>f('ten',v)}/><Fs label="Áp dụng" value={form.loai} onChange={v=>f('loai',v)} options={[{v:'xuat',l:'Xuất khẩu'},{v:'noidiia',l:'Nội địa'},{v:'latex',l:'Latex'}]} span={2}/><Fta label="Mô tả" value={form.mo_ta} onChange={v=>f('mo_ta',v)} span={2} rows={2}/></Grid>
 function QcPage() { return <ListPage title="Qui cách" api={quiCachApi} emptyForm={QC_EMPTY} cols={QC_COLS} renderForm={renderQcForm}/> }
 
-const HC_COLS = [{k:'ten',label:'Tên hóa chất',min:130,bold:true,fg:_=>T.navy700},{k:'nhom',label:'Nhóm',min:90},{k:'don_vi',label:'ĐVT',min:60},{k:'ty_trong',label:'Tỷ trọng',min:90},{k:'ghi_chu',label:'Ghi chú',min:150}]
-const HC_EMPTY = {ten:'',nhom:'dongtu',don_vi:'lít',ty_trong:'',ghi_chu:''}
-const renderHcForm = (form,f) => <Grid cols={2} gap={12}><Fi label="Tên hóa chất" req value={form.ten} onChange={v=>f('ten',v)}/><Fs label="Nhóm" value={form.nhom} onChange={v=>f('nhom',v)} options={['chongdong','dongtu','cv','vattu']}/><Fi label="Đơn vị" value={form.don_vi} onChange={v=>f('don_vi',v)}/><Fi label="Tỷ trọng" value={form.ty_trong} onChange={v=>f('ty_trong',v)}/><Fta label="Ghi chú" value={form.ghi_chu} onChange={v=>f('ghi_chu',v)} span={2} rows={2}/></Grid>
+const HC_COLS = [
+  {k:'ten',label:'Tên hóa chất',min:130,bold:true,fg:_=>T.navy700},
+  {k:'nhom',label:'Nhóm',min:90},
+  {k:'don_vi',label:'ĐVT',min:60},
+  {k:'ty_trong',label:'Tỷ trọng',min:80},
+  {k:'thuong_su_dung',label:'Thường dùng',min:90,render:r=>r.thuong_su_dung
+    ?<span style={{color:T.green600,fontWeight:700,fontSize:13}}>✓</span>
+    :<span style={{color:T.gray300}}>—</span>},
+  {k:'ghi_chu',label:'Ghi chú',min:140},
+]
+const HC_EMPTY = {ten:'',nhom:'dongtu',don_vi:'lít',ty_trong:'',ghi_chu:'',thuong_su_dung:false}
+const renderHcForm = (form,f) => (
+  <Grid cols={2} gap={12}>
+    <Fi label="Tên hóa chất" req value={form.ten} onChange={v=>f('ten',v)}/>
+    <Fs label="Nhóm" value={form.nhom} onChange={v=>f('nhom',v)} options={['chongdong','dongtu','cv','vattu']}/>
+    <Fi label="Đơn vị" value={form.don_vi} onChange={v=>f('don_vi',v)}/>
+    <Fi label="Tỷ trọng" value={form.ty_trong} onChange={v=>f('ty_trong',v)}/>
+    <div style={{gridColumn:'span 2',display:'flex',alignItems:'center',gap:8,padding:'6px 0'}}>
+      <input type="checkbox" id="thuong_su_dung" checked={!!form.thuong_su_dung}
+        onChange={e=>f('thuong_su_dung',e.target.checked)}
+        style={{width:15,height:15,accentColor:T.green600,cursor:'pointer'}}/>
+      <label htmlFor="thuong_su_dung" style={{fontSize:12,color:T.gray700,cursor:'pointer',fontWeight:600}}>
+        ⭐ Thường sử dụng — tự động hiển thị trong form tạo hồ / thùng
+      </label>
+    </div>
+    <Fta label="Ghi chú" value={form.ghi_chu} onChange={v=>f('ghi_chu',v)} span={2} rows={2}/>
+  </Grid>
+)
 function HcPage() { return <ListPage title="Hóa chất" api={hoaChatApi} emptyForm={HC_EMPTY} cols={HC_COLS} renderForm={renderHcForm}/> }
 
 const KH_COLS = [{k:'ma',label:'Mã KH',min:70,bold:true,fg:_=>T.navy700},{k:'ten',label:'Tên KH',min:160},{k:'quoc_gia',label:'Quốc gia',min:90},{k:'nhom',label:'Nhóm',min:70,render:r=><span style={{background:r.nhom==='XK'?T.blue50:T.amber100,color:r.nhom==='XK'?T.blue400:T.amber600,borderRadius:3,padding:'1px 6px',fontSize:10,fontWeight:700}}>{r.nhom}</span>},{k:'email',label:'Email',min:150},{k:'phone',label:'SĐT',min:100}]

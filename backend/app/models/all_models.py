@@ -125,13 +125,14 @@ class QuiCach(Base):
 
 class HoaChat(Base):
     __tablename__ = "hoa_chat"
-    id          = Column(Integer, primary_key=True)
-    ten         = Column(String(100), nullable=False)
-    nhom        = Column(String(50), nullable=True)   # dongtu | chongdong | vattu
-    don_vi      = Column(String(20), default="lít")
-    ty_trong    = Column(String(30), nullable=True)
-    ghi_chu     = Column(Text, nullable=True)
-    is_active   = Column(Boolean, default=True)
+    id              = Column(Integer, primary_key=True)
+    ten             = Column(String(100), nullable=False)
+    nhom            = Column(String(50), nullable=True)   # dongtu | chongdong | vattu
+    don_vi          = Column(String(20), default="lít")
+    ty_trong        = Column(String(30), nullable=True)
+    ghi_chu         = Column(Text, nullable=True)
+    is_active       = Column(Boolean, default=True)
+    thuong_su_dung  = Column(Boolean, default=False)      # hiển thị sẵn trong form SX
 
 
 class KhachHang(Base):
@@ -296,13 +297,17 @@ class ThungSay(Base):
     __tablename__ = "thung_say"
     id              = Column(Integer, primary_key=True)
     ma_thung        = Column(String(30), unique=True, nullable=False, index=True)
+    thung_so        = Column(Integer, nullable=True)        # số thùng vật lý
     san_pham_ten    = Column(String(100), nullable=True)
     lo_sx           = Column(String(30), nullable=True, index=True)
-    so_lo           = Column(Integer, nullable=True)        # STT tăng dần
+    so_lo           = Column(Integer, nullable=True)        # STT lô
     ma_muong        = Column(JSON, default=list)            # ["M01","M02"]
-    thoi_gian_vao   = Column(DateTime, nullable=True)
-    thoi_gian_ra_lo = Column(DateTime, nullable=True)
-    nhi_do          = Column(Float, nullable=True)          # nhiệt độ đầu đốt
+    thoi_gian_can   = Column(DateTime, nullable=True)       # thời gian cán
+    thoi_gian_vao   = Column(DateTime, nullable=True)       # thời gian vào lò
+    thoi_gian_ra_lo = Column(DateTime, nullable=True)       # thời gian ra lò
+    nhi_do          = Column(Float, nullable=True)          # nhiệt độ đầu đốt 1
+    nhi_do_2        = Column(Float, nullable=True)          # nhiệt độ đầu đốt 2
+    nhi_do_3        = Column(Float, nullable=True)          # nhiệt độ đầu đốt 3
     ca_sx           = Column(String(20), nullable=True)
     so_nguoi        = Column(Integer, nullable=True)
     vat_tu_phu      = Column(JSON, default=list)            # [{ten,sl,dvt}]

@@ -874,16 +874,19 @@ export default function BatchHoPage() {
                         <div style={{ padding:12, textAlign:'center', color:T.gray300, fontSize:12 }}>
                           Chưa có danh mục hóa chất
                         </div>
-                      ) : catalog.map(hc => {
+                      ) : [...catalog].sort((a,b)=>(b.thuong_su_dung?1:0)-(a.thuong_su_dung?1:0)).map(hc => {
                         const qty = hcQty[hc.ten] ?? ''
                         const adj = d => setHcQty(p => {
                           const cur = parseFloat(p[hc.ten] || 0)
                           return { ...p, [hc.ten]: Math.max(0, Math.round((cur + d) * 10) / 10) }
                         })
                         return (
-                          <div key={hc.id} className="bh-hc-row">
+                          <div key={hc.id} className="bh-hc-row"
+                            style={hc.thuong_su_dung?{background:'#f0fdf4',borderLeft:`3px solid ${T.green500}`}:{}}>
                             <div style={{ flex:1, minWidth:0 }}>
-                              <div style={{ fontSize:13, fontWeight:700, color:T.navy800 }}>{hc.ten}</div>
+                              <div style={{ fontSize:13, fontWeight:700, color:T.navy800 }}>
+                                {hc.thuong_su_dung && <span style={{color:T.green600,marginRight:4}}>⭐</span>}{hc.ten}
+                              </div>
                               {hc.nhom && <div style={{ fontSize:11, color:T.gray400 }}>{hc.nhom}</div>}
                             </div>
                             <button className="bh-hc-btn" onClick={() => adj(-0.5)}>−</button>

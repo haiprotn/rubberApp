@@ -34,3 +34,14 @@ async def get_db() -> AsyncSession:
 async def init_db():
     async with engine.begin() as conn:
         await conn.run_sync(Base.metadata.create_all)
+        # ── Migrations: add new columns to existing tables ────────
+        migrations = [
+            "ALTER TABLE hoa_chat  ADD COLUMN IF NOT EXISTS thuong_su_dung BOOLEAN DEFAULT FALSE",
+            "ALTER TABLE thung_say ADD COLUMN IF NOT EXISTS thung_so        INTEGER",
+            "ALTER TABLE thung_say ADD COLUMN IF NOT EXISTS thoi_gian_can   TIMESTAMP",
+            "ALTER TABLE thung_say ADD COLUMN IF NOT EXISTS nhi_do_2        FLOAT",
+            "ALTER TABLE thung_say ADD COLUMN IF NOT EXISTS nhi_do_3        FLOAT",
+        ]
+        from sqlalchemy import text
+        for sql in migrations:
+            await conn.execute(text(sql))

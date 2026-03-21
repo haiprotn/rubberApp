@@ -518,7 +518,7 @@ async def create_ho(body: HoChuaCreate, db: AsyncSession = Depends(get_db), cu=D
     ho = HoChua(
         ma_ho=ma_ho, ho_so=body.ho_so, ngay=body.ngay, ca=body.ca,
         san_pham_du_kien=body.san_pham_du_kien,
-        ds_muong=body.ds_muong,
+        ds_muong=body.ds_muong or [],
         ham_luong_do=body.ham_luong_do, ph_do=body.ph_do,
         trang_thai=TrangThaiHo.tiep_nhan,
         vu_san_xuat_id=body.vu_san_xuat_id,
@@ -630,11 +630,20 @@ async def create_thung(body: ThungSayCreate, db: AsyncSession = Depends(get_db),
     ma = f"T{seq:03d}"
     thung = ThungSay(
         ma_thung=ma,
+        thung_so=body.thung_so,
         san_pham_ten=body.san_pham_ten,
         ma_muong=body.ma_muong,
+        thoi_gian_can=body.thoi_gian_can,
         thoi_gian_vao=body.thoi_gian_vao,
+        thoi_gian_ra_lo=body.thoi_gian_ra_lo,
+        nhi_do=body.nhi_do,
+        nhi_do_2=body.nhi_do_2,
+        nhi_do_3=body.nhi_do_3,
+        so_lo=body.so_lo,
+        lo_sx=body.lo_sx,
         ca_sx=body.ca_sx, so_nguoi=body.so_nguoi,
         vat_tu_phu=body.vat_tu_phu,
+        trang_thai=TrangThaiThung.ra_lo if body.thoi_gian_ra_lo else TrangThaiThung.dang_xay,
         vu_san_xuat_id=body.vu_san_xuat_id,
         quy_trinh=body.quy_trinh,
         ghi_chu=body.ghi_chu, created_by=cu.id,
@@ -653,7 +662,9 @@ async def ra_lo(tid: int, body: RaLoRequest, db: AsyncSession = Depends(get_db),
     thung = r.scalar_one_or_none()
     if not thung: raise HTTPException(404, "Không tìm thấy thùng sấy")
     thung.thoi_gian_ra_lo = body.thoi_gian_ra_lo
-    thung.nhi_do = body.nhi_do
+    thung.nhi_do   = body.nhi_do
+    thung.nhi_do_2 = body.nhi_do_2
+    thung.nhi_do_3 = body.nhi_do_3
     thung.san_pham_ten = body.san_pham_ten
     thung.lo_sx = body.lo_sx
     thung.so_lo = body.so_lo

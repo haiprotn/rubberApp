@@ -107,10 +107,12 @@ class HoaChatBase(BaseModel):
     don_vi: str = "lít"
     ty_trong: Optional[str] = None
     ghi_chu: Optional[str] = None
+    thuong_su_dung: bool = False
 
 class HoaChatCreate(HoaChatBase): pass
 class HoaChatOut(HoaChatBase):
     id: int
+    is_active: bool
     class Config: from_attributes = True
 
 
@@ -314,9 +316,17 @@ class ThungHoIn(BaseModel):
     so_hoc: Optional[str] = None
 
 class ThungSayCreate(BaseModel):
+    thung_so: Optional[int] = None
     san_pham_ten: Optional[str] = None
     ma_muong: List[str] = []
+    thoi_gian_can: Optional[datetime] = None
     thoi_gian_vao: Optional[datetime] = None
+    thoi_gian_ra_lo: Optional[datetime] = None
+    nhi_do: Optional[float] = None
+    nhi_do_2: Optional[float] = None
+    nhi_do_3: Optional[float] = None
+    so_lo: Optional[int] = None
+    lo_sx: Optional[str] = None
     ca_sx: Optional[str] = None
     so_nguoi: Optional[int] = None
     vat_tu_phu: List[dict] = []
@@ -327,7 +337,9 @@ class ThungSayCreate(BaseModel):
 
 class RaLoRequest(BaseModel):
     thoi_gian_ra_lo: datetime
-    nhi_do: float
+    nhi_do: Optional[float] = None
+    nhi_do_2: Optional[float] = None
+    nhi_do_3: Optional[float] = None
     san_pham_ten: str
     lo_sx: str
     so_lo: int
@@ -341,13 +353,17 @@ class ThungHoOut(BaseModel):
 class ThungSayOut(BaseModel):
     id: int
     ma_thung: str
+    thung_so: Optional[int] = None
     san_pham_ten: Optional[str]
     lo_sx: Optional[str]
     so_lo: Optional[int]
     ma_muong: List[str]
+    thoi_gian_can: Optional[datetime] = None
     thoi_gian_vao: Optional[datetime]
     thoi_gian_ra_lo: Optional[datetime]
     nhi_do: Optional[float]
+    nhi_do_2: Optional[float] = None
+    nhi_do_3: Optional[float] = None
     ca_sx: Optional[str]
     so_nguoi: Optional[int]
     vat_tu_phu: List[dict]
