@@ -456,6 +456,24 @@ class BaoCaoSanXuatOut(BaseModel):
     tong_kg_tp: float
 
 
+# ── Vật tư theo ca ──────────────────────────────────────
+class VatTuCaCreate(BaseModel):
+    ngay: datetime
+    ca: str = "Ca 1"
+    vat_tu_ten: str
+    vat_tu_don_vi: str = "lít"
+    so_luong: Optional[float] = None
+    so_nhan_cong: Optional[int] = None
+    vu_san_xuat_id: Optional[int] = None
+    quy_trinh: Optional[QuyTrinh] = None
+    ghi_chu: Optional[str] = None
+
+class VatTuCaOut(VatTuCaCreate):
+    id: int
+    created_at: datetime
+    class Config: from_attributes = True
+
+
 # ── Settings ────────────────────────────────────────────
 class SettingUpsert(BaseModel):
     key: str

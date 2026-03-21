@@ -994,3 +994,65 @@ async def upsert_setting(key: str, body: SettingUpsert, db: AsyncSession = Depen
         db.add(s)
     await db.flush()
     return s
+
+
+# ════════════════════════════════════════════════════════
+# VẬT TƯ THEO CA
+# ════════════════════════════════════════════════════════
+vattu_router = APIRouter(prefix="/vat-tu-ca", tags=["Vật tư ca"])
+
+@vattu_router.get("", response_model=List[VatTuCaOut])
+async def list_vattu_ca(
+    ngay_tu: Optional[str] = Query(None),
+    ngay_den: Optional[str] = Query(None),
+    ca: Optional[str] = Query(None),
+    vu_san_xuat_id: Optional[int] = Query(None),
+    db: AsyncSession = Depends(get_db),
+    _=Depends(get_current_user),
+):
+    q = select(VatTuCa).order_by(VatTuCa.ngay.desc(), VatTuCa.id.desc())
+    if ngay_tu:
+        q = q.where(VatTuCa.ngay >= datetime.fromisoformat(ngay_tu))
+    if ngay_den:
+        q = q.where(VatTuCa.ngay <= datetime.fromisoformat(ngay_den).replace(hour=23, minute=59))
+    if ca:
+        q = q.where(VatTuCa.ca == ca)
+    if vu_san_xuat_id:
+        q = q.where(VatTuCa.vu_san_xuat_id == vu_san_xuat_id)
+    r = await db.execute(q)
+    return r.scalars().all()
+
+@vattu_router.post("", response_model=VatTuCaOut, status_code=201)
+async def create_vattu_ca(
+    body: VatTuCaCreate,
+    db: AsyncSession = Depends(get_db),
+    _=Depends(get_current_user),
+):
+    row = VatTuCa(**body.model_dump())
+    db.add(row)
+    await db.flush()
+    return row
+
+@vattu_router.put("/{rid}", response_model=VatTuCaOut)
+async def update_vattu_ca(
+    rid: int, body: VatTuCaCreate,
+    db: AsyncSession = Depends(get_db),
+    _=Depends(get_current_user),
+):
+    r = await db.execute(select(VatTuCa).where(VatTuCa.id == rid))
+    row = r.scalar_one_or_none()
+    if not row: raise HTTPException(404, "Không tìm thấy bản ghi vật tư ca")
+    for k, v in body.model_dump().items(): setattr(row, k, v)
+    return row
+
+@vattu_router.delete("/{rid}", response_model=MsgResponse)
+async def delete_vattu_ca(
+    rid: int,
+    db: AsyncSession = Depends(get_db),
+    _=Depends(require_roles("admin", "ql_sx")),
+):
+    r = await db.execute(select(VatTuCa).where(VatTuCa.id == rid))
+    row = r.scalar_one_or_none()
+    if not row: raise HTTPException(404, "Không tìm thấy bản ghi vật tư ca")
+    await db.delete(row)
+    return {"message": "Đã xóa"}

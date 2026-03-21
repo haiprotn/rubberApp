@@ -397,6 +397,24 @@ class PhieuKho(Base):
 
 
 # ══════════════════════════════════════════════════════════
+# VẬT TƯ THEO CA
+# ══════════════════════════════════════════════════════════
+class VatTuCa(Base):
+    __tablename__ = "vat_tu_ca"
+    id              = Column(Integer, primary_key=True)
+    ngay            = Column(DateTime, nullable=False)
+    ca              = Column(String(20), default="Ca 1")
+    vat_tu_ten      = Column(String(100), nullable=False)
+    vat_tu_don_vi   = Column(String(20), default="lít")
+    so_luong        = Column(Float, nullable=True)
+    so_nhan_cong    = Column(Integer, nullable=True)
+    vu_san_xuat_id  = Column(Integer, ForeignKey("vu_san_xuat.id"), nullable=True)
+    quy_trinh       = Column(Enum(QuyTrinh), nullable=True)
+    ghi_chu         = Column(Text, nullable=True)
+    created_at      = Column(DateTime, server_default=func.now())
+
+
+# ══════════════════════════════════════════════════════════
 # CÀI ĐẶT HỆ THỐNG
 # ══════════════════════════════════════════════════════════
 class SystemSetting(Base):

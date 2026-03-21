@@ -122,6 +122,14 @@ export const baoCaoApi = {
   chiPhi:     (p) => api.get('/bao-cao/chi-phi',     { params: p }),
 }
 
+// ── Vật tư theo ca ───────────────────────────────────
+export const vatTuCaApi = {
+  list:   (p)     => api.get('/vat-tu-ca', { params: p }),
+  create: (d)     => api.post('/vat-tu-ca', d),
+  update: (id, d) => api.put(`/vat-tu-ca/${id}`, d),
+  remove: (id)    => api.delete(`/vat-tu-ca/${id}`),
+}
+
 // ── Vụ sản xuất ──────────────────────────────────────────
 export const vuSanXuatApi = {
   list:      ()      => api.get('/vu-san-xuat'),

@@ -10,6 +10,7 @@ import {
   usersApi,
   baoCaoApi,
   vuSanXuatApi,
+  vatTuCaApi,
   errMsg,
 } from '../api'
 import { T,Btn,Toolbar,Sep,DT,Modal,Grid,Fi,Fs,Fta,fmt,fmtDate,Tabs } from '../components/ui'
@@ -173,7 +174,7 @@ const renderQcForm = (form,f) => <Grid cols={2} gap={12}><Fi label="Mã" req val
 function QcPage() { return <ListPage title="Qui cách" api={quiCachApi} emptyForm={QC_EMPTY} cols={QC_COLS} renderForm={renderQcForm}/> }
 
 const HC_COLS = [
-  {k:'ten',label:'Tên hóa chất',min:130,bold:true,fg:_=>T.navy700},
+  {k:'ten',label:'Tên vật tư',min:130,bold:true,fg:_=>T.navy700},
   {k:'nhom',label:'Nhóm',min:90},
   {k:'don_vi',label:'ĐVT',min:60},
   {k:'ty_trong',label:'Tỷ trọng',min:80},
@@ -185,7 +186,7 @@ const HC_COLS = [
 const HC_EMPTY = {ten:'',nhom:'dongtu',don_vi:'lít',ty_trong:'',ghi_chu:'',thuong_su_dung:false}
 const renderHcForm = (form,f) => (
   <Grid cols={2} gap={12}>
-    <Fi label="Tên hóa chất" req value={form.ten} onChange={v=>f('ten',v)}/>
+    <Fi label="Tên vật tư - hóa chất" req value={form.ten} onChange={v=>f('ten',v)}/>
     <Fs label="Nhóm" value={form.nhom} onChange={v=>f('nhom',v)} options={['chongdong','dongtu','cv','vattu']}/>
     <Fi label="Đơn vị" value={form.don_vi} onChange={v=>f('don_vi',v)}/>
     <Fi label="Tỷ trọng" value={form.ty_trong} onChange={v=>f('ty_trong',v)}/>
@@ -200,7 +201,7 @@ const renderHcForm = (form,f) => (
     <Fta label="Ghi chú" value={form.ghi_chu} onChange={v=>f('ghi_chu',v)} span={2} rows={2}/>
   </Grid>
 )
-function HcPage() { return <ListPage title="Hóa chất" api={hoaChatApi} emptyForm={HC_EMPTY} cols={HC_COLS} renderForm={renderHcForm}/> }
+function HcPage() { return <ListPage title="Vật tư - Hóa chất" api={hoaChatApi} emptyForm={HC_EMPTY} cols={HC_COLS} renderForm={renderHcForm}/> }
 
 const KH_COLS = [{k:'ma',label:'Mã KH',min:70,bold:true,fg:_=>T.navy700},{k:'ten',label:'Tên KH',min:160},{k:'quoc_gia',label:'Quốc gia',min:90},{k:'nhom',label:'Nhóm',min:70,render:r=><span style={{background:r.nhom==='XK'?T.blue50:T.amber100,color:r.nhom==='XK'?T.blue400:T.amber600,borderRadius:3,padding:'1px 6px',fontSize:10,fontWeight:700}}>{r.nhom}</span>},{k:'email',label:'Email',min:150},{k:'phone',label:'SĐT',min:100}]
 const KH_EMPTY = {ma:'',ten:'',quoc_gia:'Việt Nam',nhom:'XK',email:'',phone:'',dia_chi:''}
@@ -210,7 +211,7 @@ function KhPage() { return <ListPage title="Khách hàng" api={khachHangApi} emp
 const DM_TABS = [
   {id:'sp', label:'Sản phẩm', icon:'📦'},
   {id:'qc', label:'Qui cách',  icon:'📐'},
-  {id:'hc', label:'Hóa chất',  icon:'🧪'},
+  {id:'hc', label:'Vật tư - Hóa chất', icon:'🧪'},
   {id:'kh', label:'Khách hàng',icon:'👥'},
 ]
 

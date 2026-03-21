@@ -11,7 +11,7 @@ from app.api.routes import (
     hd_router, lh_router,
     can_router, ho_router, thung_router, lo_router,
     kho_router, report_router, settings_router,
-    vu_router,
+    vu_router, vattu_router,
 )
 from app.services.seed import seed_initial_data
 
@@ -58,6 +58,7 @@ app.include_router(kho_router,      prefix=PREFIX)
 app.include_router(report_router,   prefix=PREFIX)
 app.include_router(settings_router, prefix=PREFIX)
 app.include_router(vu_router,       prefix=PREFIX)
+app.include_router(vattu_router,    prefix=PREFIX)
 
 
 @app.get("/api/health")

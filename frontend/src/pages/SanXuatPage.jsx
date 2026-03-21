@@ -1,6 +1,6 @@
 import { useState, useEffect, useCallback } from 'react'
 import toast from 'react-hot-toast'
-import { hoChuaApi, thungSayApi, loSanXuatApi, phieuCanApi, sanPhamApi, hoaChatApi, baoCaoApi, errMsg } from '../api'
+import { hoChuaApi, thungSayApi, loSanXuatApi, phieuCanApi, sanPhamApi, hoaChatApi, baoCaoApi, vatTuCaApi, errMsg } from '../api'
 import { T,Btn,Toolbar,Sep,DT,Modal,Grid,Fi,Fs,Fta,Tabs,Chip,fmt,fmtDate,fmtDT,InfoRow,d } from '../components/ui'
 import { useVuSanXuatStore, getQuyTrinhLabel } from '../store/vuSanXuat'
 
@@ -169,7 +169,7 @@ function HoTab() {
   ]
 
   // Sub-tabs in detail panel
-  const DT_TABS = [{id:'xe',l:'🚛 Xe mủ'},{id:'hc',l:'🧪 Hóa chất'},{id:'muong',l:'🏊 Mương'}]
+  const DT_TABS = [{id:'xe',l:'🚛 Xe mủ'},{id:'hc',l:'🧪 Vật tư - HC'},{id:'muong',l:'🏊 Mương'}]
 
   return (
     <div style={{display:'flex',flexDirection:'column',height:'100%'}}>
@@ -814,12 +814,129 @@ function BaoCaoTab() {
   )
 }
 
+/* ════ TAB VẬT TƯ THEO CA ══════════════════════════════ */
+function VatTuCaTab() {
+  const { activeSeason, selectedQuyTrinh } = useVuSanXuatStore()
+  const [list, setList]       = useState([])
+  const [loading, setLoading] = useState(false)
+  const [modal, setModal]     = useState(false)
+  const [form, setForm]       = useState({})
+  const [editId, setEditId]   = useState(null)
+  const [saving, setSaving]   = useState(false)
+  const [deleting, setDeleting] = useState(null)
+  const [hoaChats, setHoaChats] = useState([])
+  const f = (k,v) => setForm(p=>({...p,[k]:v}))
+
+  const load = useCallback(async () => {
+    setLoading(true)
+    try { const {data} = await vatTuCaApi.list(); setList(data) }
+    catch(e){ toast.error(errMsg(e)) } finally{ setLoading(false) }
+  },[])
+
+  useEffect(()=>{ load() },[load])
+  useEffect(()=>{ hoaChatApi.list().then(r=>setHoaChats(r.data)).catch(()=>{}) },[])
+
+  const today = new Date().toISOString().slice(0,10)
+
+  const openNew = () => {
+    setEditId(null)
+    setForm({
+      ngay: today, ca:'Ca 1',
+      vat_tu_ten:'', vat_tu_don_vi:'lít', so_luong:'', so_nhan_cong:'',
+      vu_san_xuat_id: activeSeason?.id || null,
+      quy_trinh: selectedQuyTrinh || null,
+      ghi_chu:'',
+    })
+    setModal(true)
+  }
+  const openEdit = (row) => {
+    setEditId(row.id)
+    setForm({...row, ngay: row.ngay ? row.ngay.slice(0,10) : today})
+    setModal(true)
+  }
+
+  const save = async () => {
+    if(!form.vat_tu_ten) return toast.error('Chọn vật tư')
+    if(!form.ngay)       return toast.error('Nhập ngày')
+    setSaving(true)
+    try {
+      const payload = {
+        ...form,
+        ngay: new Date(form.ngay).toISOString(),
+        so_luong: form.so_luong ? +form.so_luong : null,
+        so_nhan_cong: form.so_nhan_cong ? +form.so_nhan_cong : null,
+      }
+      if(editId) { await vatTuCaApi.update(editId, payload); toast.success('Đã cập nhật') }
+      else       { await vatTuCaApi.create(payload);          toast.success('Đã thêm')     }
+      setModal(false); load()
+    } catch(e){ toast.error(errMsg(e)) } finally{ setSaving(false) }
+  }
+
+  const remove = async (row) => {
+    if(!window.confirm(`Xóa bản ghi vật tư "${row.vat_tu_ten}"?`)) return
+    setDeleting(row.id)
+    try { await vatTuCaApi.remove(row.id); toast.success('Đã xóa'); load() }
+    catch(e){ toast.error(errMsg(e)) } finally{ setDeleting(null) }
+  }
+
+  const hcOptions = hoaChats.map(h=>h.ten)
+
+  const cols = [
+    { k:'ngay', label:'Ngày', min:100, render:r=>fmtDate(r.ngay) },
+    { k:'ca', label:'Ca', min:70 },
+    { k:'vat_tu_ten', label:'Vật tư / Hóa chất', min:160, bold:true, fg:_=>T.navy700 },
+    { k:'so_luong', label:'Số lượng', min:90, r:true, render:r=>r.so_luong!=null?<span style={{color:T.teal600,fontWeight:600}}>{r.so_luong} {r.vat_tu_don_vi}</span>:'—' },
+    { k:'so_nhan_cong', label:'Nhân công', min:90, r:true, render:r=>r.so_nhan_cong!=null?<span style={{fontWeight:600}}>{r.so_nhan_cong} người</span>:'—' },
+    { k:'ghi_chu', label:'Ghi chú', min:140 },
+    { k:'_act', label:'', min:110, render:r=>(
+      <div style={{display:'flex',gap:4}} onClick={e=>e.stopPropagation()}>
+        <button onClick={()=>openEdit(r)}
+          style={{background:T.blue50,color:T.blue400,border:`1px solid ${T.blue100}`,borderRadius:4,padding:'2px 8px',fontSize:10,cursor:'pointer',fontWeight:600}}>
+          ✏️ Sửa
+        </button>
+        <button onClick={()=>remove(r)} disabled={deleting===r.id}
+          style={{background:T.red100,color:T.red500,border:'none',borderRadius:4,padding:'2px 8px',fontSize:10,cursor:'pointer',fontWeight:600}}>
+          {deleting===r.id?'⏳':'🗑️ Xóa'}
+        </button>
+      </div>
+    )},
+  ]
+
+  return (
+    <div style={{display:'flex',flexDirection:'column',height:'100%'}}>
+      <Toolbar><Btn c="＋ Thêm bản ghi" v="success" onClick={openNew}/></Toolbar>
+      <DT cols={cols} rows={list} loading={loading}/>
+
+      <Modal title={editId?'✏️ Sửa vật tư ca':'＋ Thêm vật tư theo ca'} open={modal} onClose={()=>setModal(false)} w={500}>
+        <Grid cols={2} gap={12}>
+          <Fi label="Ngày" type="date" req value={form.ngay} onChange={v=>f('ngay',v)}/>
+          <Fs label="Ca" req value={form.ca} onChange={v=>f('ca',v)} options={CA_OPTIONS}/>
+          <Fs label="Vật tư / Hóa chất" req value={form.vat_tu_ten} onChange={v=>{
+            f('vat_tu_ten',v)
+            const hc = hoaChats.find(h=>h.ten===v)
+            if(hc) f('vat_tu_don_vi', hc.don_vi)
+          }} options={hcOptions} span={2}/>
+          <Fi label="Số lượng" type="number" value={form.so_luong} onChange={v=>f('so_luong',v)}/>
+          <Fs label="Đơn vị" value={form.vat_tu_don_vi} onChange={v=>f('vat_tu_don_vi',v)} options={['lít','kg','g','chai','gói']}/>
+          <Fi label="Số nhân công ca" type="number" value={form.so_nhan_cong} onChange={v=>f('so_nhan_cong',v)} span={2}/>
+          <Fta label="Ghi chú" value={form.ghi_chu} onChange={v=>f('ghi_chu',v)} span={2} rows={2}/>
+        </Grid>
+        <div style={{display:'flex',justifyContent:'flex-end',gap:8,marginTop:16,paddingTop:12,borderTop:`1px solid ${T.gray200}`}}>
+          <Btn c="Hủy" v="ghost" onClick={()=>setModal(false)}/>
+          <Btn c={saving?'⏳...':'💾 Lưu'} v="success" onClick={save} disabled={saving}/>
+        </div>
+      </Modal>
+    </div>
+  )
+}
+
 /* ════ MAIN PAGE ══════════════════════════════════════ */
 const SX_TABS = [
-  { id:'ho',     label:'Hồ tiếp nhận', icon:'🏊' },
-  { id:'thung',  label:'Thùng sấy',    icon:'🔥' },
-  { id:'lo',     label:'Lô / Kiện TP', icon:'📦' },
-  { id:'baocao', label:'Báo cáo SX',   icon:'📊' },
+  { id:'ho',     label:'Hồ tiếp nhận',  icon:'🏊' },
+  { id:'thung',  label:'Thùng sấy',     icon:'🔥' },
+  { id:'lo',     label:'Lô / Kiện TP',  icon:'📦' },
+  { id:'vattu',  label:'Vật tư ca',     icon:'🧴' },
+  { id:'baocao', label:'Báo cáo SX',    icon:'📊' },
 ]
 
 const QUY_TRINH_LABELS = {
@@ -832,7 +949,7 @@ export default function SanXuatPage() {
   const [tab, setTab] = useState('ho')
   const [showQtPicker, setShowQtPicker] = useState(false)
   const { activeSeason, selectedQuyTrinh, setQuyTrinh } = useVuSanXuatStore()
-  const PAGE = { ho:<HoTab/>, thung:<ThungTab/>, lo:<LoKienTab/>, baocao:<BaoCaoTab/> }
+  const PAGE = { ho:<HoTab/>, thung:<ThungTab/>, lo:<LoKienTab/>, vattu:<VatTuCaTab/>, baocao:<BaoCaoTab/> }
 
   return (
     <div style={{display:'flex',flexDirection:'column',height:'100%'}}>

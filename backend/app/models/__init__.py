@@ -10,4 +10,5 @@ from app.models.all_models import (
     PhieuKho, LoaiKho,
     SystemSetting,
     VuSanXuat,
+    VatTuCa,
 )
