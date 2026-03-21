@@ -9,4 +9,5 @@ from app.models.all_models import (
     LoSanXuat, KienBanh, TrangThaiKien,
     PhieuKho, LoaiKho,
     SystemSetting,
+    VuSanXuat,
 )
